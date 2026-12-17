@@ -2,7 +2,7 @@
 
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\InController;
-use App\Http\Controllers\KoreksiController;
+use App\Http\Controllers\KoreksiStokController;
 use App\Http\Controllers\MoveController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\ItemController;
@@ -13,6 +13,8 @@ use App\Http\Controllers\RiwayatController;
 use App\Http\Controllers\StokController;
 use App\Http\Controllers\TujuanController;
 use App\Http\Controllers\UserController;
+use App\Http\Controllers\AktivitasLogController;
+use App\Http\Controllers\KoreksiController;
 
 // Login
 Route::get("/login", [AuthController::class, "showLogin"])->name("login");
@@ -220,6 +222,20 @@ Route::middleware("auth")->group(function () {
     Route::prefix("koreksi")
         ->name("koreksi.")
         ->group(function () {
+            // halaman koreksi stok (opname)
+            Route::get("/", [KoreksiStokController::class, "index"])->name(
+                "index",
+            );
+            Route::get("/saran", [KoreksiStokController::class, "saran"])->name(
+                "saran",
+            );
+            Route::get("/cari", [KoreksiStokController::class, "cari"])->name(
+                "cari",
+            );
+            Route::get("/data", [KoreksiStokController::class, "data"])->name(
+                "data",
+            );
+
             Route::post("/baris/{baris}/void", [
                 KoreksiController::class,
                 "voidItem",
@@ -232,6 +248,17 @@ Route::middleware("auth")->group(function () {
                 KoreksiController::class,
                 "adjust",
             ])->name("adjust");
+        });
+
+    Route::prefix("log")
+        ->name("log.")
+        ->group(function () {
+            Route::get("/", [AktivitasLogController::class, "index"])->name(
+                "index",
+            );
+            Route::get("/data", [AktivitasLogController::class, "data"])->name(
+                "data",
+            );
         });
 
     Route::get("/chat", [ChatController::class, "index"])->name("chat");

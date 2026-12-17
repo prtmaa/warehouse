@@ -126,6 +126,9 @@ class HapusService
                 "serial_dihapus" => !$punyaRiwayatLain && !$punyaBarisLain,
             ];
 
+            $namaItem = $serial->item->name ?? "-";
+            $tanggal = $baris->transaction?->trx_date?->format("d-m-Y") ?? "-";
+
             $asli->delete();
             $baris->delete();
 
@@ -140,7 +143,13 @@ class HapusService
                 ]);
             }
 
-            Log::info("IN dihapus", $catatan);
+            Aktivitas::catat(
+                "in.hapus_serial",
+                "Hapus nomor seri {$catatan["serial_no"]} ({$namaItem}) dari IN tanggal {$tanggal}",
+                "transaksi",
+                $baris->transaction_id,
+                $catatan + ["item" => $namaItem, "tanggal" => $tanggal],
+            );
         });
     }
 

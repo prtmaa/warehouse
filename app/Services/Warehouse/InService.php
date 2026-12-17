@@ -99,6 +99,14 @@ class InService
                 "notes" => $catatan,
             ]);
 
+            Aktivitas::catat(
+                "in.ubah_tanggal",
+                "Ubah tanggal IN dari {$lama} ke " . $baru->format("d-m-Y"),
+                "transaksi",
+                $in->id,
+                ["dari" => $lama, "ke" => $baru->format("d-m-Y")],
+            );
+
             return $in;
         });
     }
@@ -122,11 +130,13 @@ class InService
                 );
             }
 
-            Log::info("Tanggal IN kosong dihapus", [
-                "oleh_id" => auth()->id(),
-                "transaksi" => $in->id,
-                "tanggal" => $in->trx_date->toDateString(),
-            ]);
+            Aktivitas::catat(
+                "in.hapus_tanggal",
+                "Hapus tanggal IN kosong " . $in->trx_date->format("d-m-Y"),
+                "transaksi",
+                $in->id,
+                ["tanggal" => $in->trx_date->toDateString()],
+            );
 
             $in->delete();
         });

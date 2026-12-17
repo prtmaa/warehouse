@@ -3,7 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\Item;
-use App\Services\Warehouse\Akses;
+use Illuminate\Support\Facades\DB;
+use App\Services\Warehouse\Aktivitas;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 
@@ -39,8 +40,6 @@ class ItemController extends Controller
 
     public function store(Request $request)
     {
-        Akses::pastikanBolehInput();
-
         $request->merge([
             "name" => preg_replace("/\s+/", " ", trim((string) $request->name)),
         ]);
@@ -68,8 +67,6 @@ class ItemController extends Controller
 
     public function update(Request $request, $id)
     {
-        Akses::pastikanBolehInput();
-
         $item = Item::findOrFail($id);
 
         $request->merge([
@@ -87,21 +84,41 @@ class ItemController extends Controller
             ],
         );
 
+        $namaLama = $item->name;
         $item->name = $request->name;
         $item->update();
+
+        if ($namaLama !== $item->name) {
+            Aktivitas::catat(
+                "item.ubah",
+                "Ubah nama item dari {$namaLama} menjadi {$item->name}",
+                "item",
+                $item->id,
+                ["dari" => $namaLama, "ke" => $item->name],
+            );
+        }
 
         return response()->json("Data berhasil diubah", 200);
     }
 
     public function destroy($id)
     {
-        Akses::pastikanBolehInput();
-
         $item = Item::findOrFail($id);
 
         try {
-            $item->delete();
+            DB::transaction(function () use ($item) {
+                $item->delete();
+
+                Aktivitas::catat(
+                    "item.hapus",
+                    "Hapus item {$item->name}",
+                    "item",
+                    $item->id,
+                    ["nama" => $item->name],
+                );
+            });
         } catch (QueryException $e) {
+            // 23000 = pelanggaran foreign key (item sudah dipakai tabel lain)
             if ($e->getCode() === "23000") {
                 return response()->json(
                     [

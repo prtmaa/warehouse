@@ -86,6 +86,16 @@
                     </a>
                 </li>
 
+                @if (\App\Services\Warehouse\Akses::bolehKelolaUser())
+                    <li class="nav-item">
+                        <a href="{{ route('log.index') }}"
+                            class="nav-link {{ request()->is('log', 'log/*') ? 'active' : '' }} text-light">
+                            <i class="nav-icon fa-solid fa-list-check"></i>
+                            <p>Log Aktivitas</p>
+                        </a>
+                    </li>
+                @endif
+
                 <li class="nav-header text-uppercase text-secondary"
                     style="font-size: .7rem; letter-spacing: 1px; padding-top: 1rem;">
                     Master

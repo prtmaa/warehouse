@@ -54,12 +54,38 @@ class OutService
             $out = Transaction::lockForUpdate()->findOrFail($out->id);
             $this->assertDraft($out);
 
+            $sebelum = [
+                "trx_date" => $out->trx_date->toDateString(),
+                "tujuan_id" => $out->tujuan_id,
+                "tujuan" => $out->tujuan?->name,
+                "notes" => $out->notes,
+            ];
+
             $out->update([
                 "trx_date" => $data["trx_date"],
                 "tujuan_id" => $data["tujuan_id"],
                 "notes" => $data["notes"] ?? null,
                 "updated_by" => auth()->id(),
             ]);
+
+            $out->unsetRelation("tujuan"); // supaya nama tujuan yang baru dibaca ulang
+
+            $sesudah = [
+                "trx_date" => $out->trx_date->toDateString(),
+                "tujuan_id" => $out->tujuan_id,
+                "tujuan" => $out->tujuan?->name,
+                "notes" => $out->notes,
+            ];
+
+            if ($sebelum !== $sesudah) {
+                Aktivitas::catat(
+                    "out.ubah_draft",
+                    "Ubah draft OUT DO {$out->do_no}",
+                    "transaksi",
+                    $out->id,
+                    ["sebelum" => $sebelum, "sesudah" => $sesudah],
+                );
+            }
 
             return $out;
         });
@@ -141,11 +167,32 @@ class OutService
             $out = Transaction::lockForUpdate()->findOrFail($out->id);
             $this->assertDraft($out);
 
-            $dihapus = $out->items()->whereKey($transactionItemId)->delete();
+            $baris = $out
+                ->items()
+                ->with("serial.item")
+                ->whereKey($transactionItemId)
+                ->first();
 
-            if (!$dihapus) {
+            if (!$baris) {
                 $this->fail("Nomor seri tidak ditemukan di OUT ini.");
             }
+
+            $serialNo = $baris->serial->serial_no ?? "-";
+            $namaItem = $baris->serial->item->name ?? "-";
+
+            $baris->delete();
+
+            Aktivitas::catat(
+                "out.hapus_serial_draft",
+                "Hapus nomor seri {$serialNo} ({$namaItem}) dari draft OUT DO {$out->do_no}",
+                "transaksi",
+                $out->id,
+                [
+                    "serial_no" => $serialNo,
+                    "item" => $namaItem,
+                    "do_no" => $out->do_no,
+                ],
+            );
         });
     }
 
@@ -155,8 +202,33 @@ class OutService
             $out = Transaction::lockForUpdate()->findOrFail($out->id);
             $this->assertDraft($out);
 
+            $nomorSeri = $out
+                ->items()
+                ->with("serial:id,serial_no")
+                ->get()
+                ->map(fn($b) => $b->serial->serial_no ?? "-")
+                ->all();
+
+            $ringkasan = [
+                "trx_date" => $out->trx_date->toDateString(),
+                "tujuan_id" => $out->tujuan_id,
+                "tujuan" => $out->tujuan?->name,
+                "do_no" => $out->do_no,
+                "serial" => $nomorSeri,
+            ];
+
             $out->items()->delete();
             $out->delete();
+
+            Aktivitas::catat(
+                "out.hapus_draft",
+                "Hapus draft OUT DO {$ringkasan["do_no"]} (" .
+                    count($nomorSeri) .
+                    " nomor seri)",
+                "transaksi",
+                $out->id,
+                $ringkasan,
+            );
         });
     }
 

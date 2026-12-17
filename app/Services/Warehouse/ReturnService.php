@@ -216,7 +216,22 @@ class ReturnService
                 );
             }
 
+            $tuntasPada = $row->settled_at ? (string) $row->settled_at : null;
+            $tuntasOleh = $row->settled_by;
+
             $row->update(["settled_at" => null, "settled_by" => null]);
+
+            Aktivitas::catat(
+                "sisa.batal_tuntas",
+                "Batal tuntas {$row->serial->serial_no}",
+                "transaction_item",
+                $row->id,
+                [
+                    "serial_no" => $row->serial->serial_no,
+                    "tuntas_pada" => $tuntasPada,
+                    "tuntas_oleh_id" => $tuntasOleh,
+                ],
+            );
 
             return $row;
         });
