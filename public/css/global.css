@@ -1,0 +1,843 @@
+/* ==========================================================================
+   global.css - tampilan simpel, modern, seragam, ramah mobile
+   Untuk AdminLTE 3 / Bootstrap 4 (+ DataTables, Select2, SweetAlert2).
+
+   Pasang SETELAH adminlte.css dan select2.css, SEBELUM @stack('css'):
+   <link rel="stylesheet" href="{{ asset('css/global.css') }}">
+
+   Ubah warna, ukuran, dan lengkung sudut cukup dari variabel di bagian 1.
+   ========================================================================== */
+
+
+/* 1. Variabel ---------------------------------------------------------------
+   Skala teks (hanya 4 ukuran supaya seragam):
+   --fs-xs   keterangan, badge, breadcrumb, pesan error, footer, header tabel
+   --fs-sm   isi tabel, tombol, kontrol DataTables, label
+   --fs-base teks umum, isi input, select, Select2
+   --fs-md   judul kartu, judul modal
+   -------------------------------------------------------------------------- */
+:root {
+    --fs-xs: .75rem;
+    --fs-sm: .8125rem;
+    --fs-base: .875rem;
+    --fs-md: 1rem;
+
+    --ctl-h: 2.25rem;            /* tinggi input, select, Select2 */
+    --gap: .75rem;               /* jarak dasar antar blok */
+
+    --radius: 12px;              /* kartu, modal, dropdown */
+    --radius-sm: 8px;            /* input, tombol, pagination */
+
+    --primary: #007bff;
+    --primary-soft: rgba(0, 123, 255, .10);
+    --primary-ring: rgba(0, 123, 255, .18);
+    --danger: #dc3545;
+
+    --bg: #f4f6fa;               /* latar halaman */
+    --surface: #fff;
+    --border: #e5e9f0;           /* garis kartu dan tabel */
+    --border-input: #cfd6e0;     /* garis input */
+    --text: #1f2937;
+    --text-muted: #6b7280;
+
+    --shadow-sm: 0 1px 2px rgba(16, 24, 40, .05), 0 1px 3px rgba(16, 24, 40, .06);
+    --shadow-md: 0 8px 24px rgba(16, 24, 40, .12);
+
+    --sidebar-bg: #111827;
+}
+
+
+/* 2. Dasar ------------------------------------------------------------------ */
+body {
+    font-size: var(--fs-base);
+    line-height: 1.5;
+    color: var(--text);
+    -webkit-text-size-adjust: 100%;
+    -webkit-font-smoothing: antialiased;
+}
+
+.content-wrapper {
+    background: var(--bg);
+}
+
+h1, .h1 { font-size: 1.35rem; }
+h2, .h2 { font-size: 1.2rem; }
+h3, .h3 { font-size: 1.1rem; }
+h4, .h4 { font-size: 1rem; }
+h5, .h5 { font-size: .9375rem; }
+h6, .h6 { font-size: var(--fs-base); }
+
+h1, h2, h3, h4, h5, h6 {
+    font-weight: 600;
+    line-height: 1.3;
+}
+
+small, .small { font-size: var(--fs-xs); }
+
+/* kelas bantu, kalau perlu mengatur ukuran manual */
+.fs-xs { font-size: var(--fs-xs) !important; }
+.fs-sm { font-size: var(--fs-sm) !important; }
+.fs-base { font-size: var(--fs-base) !important; }
+
+/* fokus keyboard tetap terlihat */
+a:focus-visible,
+button:focus-visible,
+.btn:focus-visible,
+.page-link:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    * {
+        transition-duration: .01ms !important;
+        animation-duration: .01ms !important;
+    }
+}
+
+
+/* 3. Judul halaman dan breadcrumb ------------------------------------------- */
+.content-header {
+    padding: .75rem .5rem;
+}
+
+.content-header h1 {
+    font-size: 1.25rem;
+    margin: 0;
+}
+
+.content-header .breadcrumb {
+    font-size: var(--fs-xs);
+    background: transparent;
+    padding: 0;
+    margin: 0;
+    flex-wrap: wrap;
+}
+
+.breadcrumb-item + .breadcrumb-item::before {
+    color: var(--text-muted);
+}
+
+.container-fluid {
+    padding-left: var(--gap);
+    padding-right: var(--gap);
+}
+
+
+/* 4. Kartu ------------------------------------------------------------------ */
+.card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-sm);
+    margin-bottom: 1rem;
+}
+
+.card-header {
+    background: transparent;
+    border-bottom: 1px solid var(--border);
+    padding: .75rem 1rem;
+    border-radius: var(--radius) var(--radius) 0 0;
+}
+
+/* clearfix bawaan AdminLTE ikut jadi item flex dan merusak justify-content */
+.card-header.d-flex::after {
+    display: none;
+}
+
+.card-title {
+    font-size: var(--fs-md);
+    font-weight: 600;
+    margin: 0;
+}
+
+.card-body {
+    padding: 1rem;
+}
+
+.card-footer {
+    background: transparent;
+    border-top: 1px solid var(--border);
+    padding: .75rem 1rem;
+    border-radius: 0 0 var(--radius) var(--radius);
+}
+
+/* deretan tombol di kanan header kartu: rapi, mentok kanan, turun baris kalau sempit.
+   Cukup class "ml-auto" pada div tombol, atau pakai class "card-actions". */
+.card-actions,
+.card-header.d-flex > .ml-auto {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: .4rem;
+}
+
+.card-actions > span,
+.card-header.d-flex > .ml-auto > span {
+    display: contents;      /* tombol di dalam span ikut diatur flex di atas */
+}
+
+
+/* 5. Tombol ----------------------------------------------------------------- */
+.btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .4rem;
+    font-size: var(--fs-sm);
+    font-weight: 500;
+    line-height: 1.4;
+    padding: .4rem .9rem;
+    border-radius: var(--radius-sm);
+    transition: background-color .15s, border-color .15s, box-shadow .15s, transform .05s;
+    touch-action: manipulation;
+}
+
+.btn:active {
+    transform: translateY(1px);
+}
+
+.btn-block {
+    display: flex;
+    width: 100%;
+}
+
+.btn-sm,
+.btn-group-sm > .btn {
+    font-size: var(--fs-xs);
+    padding: .28rem .65rem;
+    border-radius: 6px;
+}
+
+.btn-lg,
+.btn-group-lg > .btn {
+    font-size: var(--fs-base);
+    padding: .5rem 1.1rem;
+}
+
+.btn:focus,
+.btn.focus {
+    box-shadow: 0 0 0 .2rem var(--primary-ring);
+}
+
+
+/* 6. Form ------------------------------------------------------------------- */
+.form-group {
+    margin-bottom: .9rem;
+}
+
+.form-group label,
+.control-label {
+    font-size: var(--fs-sm);
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: .3rem;
+}
+
+.form-control,
+.custom-select,
+.input-group-text {
+    font-size: var(--fs-base);
+    color: var(--text);
+}
+
+.form-control,
+.custom-select {
+    height: var(--ctl-h);
+    padding: .3rem .75rem;
+    background-color: var(--surface);
+    border: 1px solid var(--border-input);
+    border-radius: var(--radius-sm);
+    box-shadow: none;
+    transition: border-color .15s, box-shadow .15s;
+}
+
+.form-control::placeholder {
+    color: #9ca3af;
+}
+
+.form-control:focus,
+.custom-select:focus {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 .2rem var(--primary-ring);
+}
+
+.form-control:disabled,
+.form-control[readonly] {
+    background-color: #f3f4f6;
+}
+
+textarea.form-control {
+    height: auto;
+    min-height: calc(var(--ctl-h) * 2);
+}
+
+.form-control-sm,
+.custom-select-sm {
+    height: calc(var(--ctl-h) - .35rem);
+    font-size: var(--fs-sm);
+}
+
+.input-group > .form-control:not(:first-child),
+.input-group > .custom-select:not(:first-child) {
+    border-top-left-radius: 0;
+    border-bottom-left-radius: 0;
+}
+
+.input-group > .form-control:not(:last-child),
+.input-group > .custom-select:not(:last-child) {
+    border-top-right-radius: 0;
+    border-bottom-right-radius: 0;
+}
+
+/* pesan error (bootstrap-validator dan pesan dari server) */
+.help-block.with-errors,
+.invalid-feedback {
+    display: block;
+    font-size: var(--fs-xs);
+    color: var(--danger);
+    margin-top: .25rem;
+}
+
+.help-block.with-errors:empty {
+    display: none;
+}
+
+
+/* 7. Select2 (disamakan dengan .form-control) --------------------------------
+   Pakai tema "default" bawaan Select2 4.x. */
+.select2-container {
+    width: 100% !important;
+}
+/* kotak pilihan tunggal */
+.select2-container.select2-container--default .select2-selection--single {
+    display: flex;
+    align-items: center;
+    height: var(--ctl-h) !important;
+    padding: 0 !important;
+    background-color: var(--surface);
+    border: 1px solid var(--border-input);
+    border-radius: var(--radius-sm);
+    transition: border-color .15s, box-shadow .15s;
+}
+
+.select2-container.select2-container--default .select2-selection--single .select2-selection__rendered {
+    flex: 1;
+    height: auto !important;
+    margin: 0 !important;               /* buang margin-top negatif AdminLTE */
+    padding: 0 2rem 0 .75rem !important;
+    line-height: normal !important;
+    font-size: var(--fs-base);
+    color: var(--text);
+}
+
+.select2-container.select2-container--default .select2-selection--single .select2-selection__placeholder {
+    color: #9ca3af;
+}
+
+.select2-container.select2-container--default .select2-selection--single .select2-selection__arrow {
+    height: 100%;
+    top: 0;
+    right: .35rem;
+}
+
+.select2-container.select2-container--default .select2-selection--single .select2-selection__clear {
+    margin-right: .25rem;
+    color: var(--text-muted);
+}
+
+/* fokus dan terbuka: sama seperti input */
+.select2-container.select2-container--default.select2-container--focus .select2-selection--single,
+.select2-container.select2-container--default.select2-container--open .select2-selection--single,
+.select2-container.select2-container--default.select2-container--focus .select2-selection--multiple,
+.select2-container.select2-container--default.select2-container--open .select2-selection--multiple {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 .2rem var(--primary-ring);
+}
+
+/* sudut tetap melengkung walau dropdown terbuka */
+.select2-container.select2-container--default.select2-container--open.select2-container--below .select2-selection--single,
+.select2-container.select2-container--default.select2-container--open.select2-container--above .select2-selection--single {
+    border-radius: var(--radius-sm);
+}
+
+/* pilihan ganda (kalau dipakai) */
+.select2-container.select2-container--default .select2-selection--multiple {
+    min-height: var(--ctl-h);
+    border: 1px solid var(--border-input);
+    border-radius: var(--radius-sm);
+    padding: 0 .35rem;
+}
+
+.select2-container.select2-container--default .select2-selection--multiple .select2-selection__choice {
+    background: var(--primary-soft);
+    border: 0;
+    border-radius: 6px;
+    color: var(--primary);
+    font-size: var(--fs-sm);
+    margin-top: .3rem;
+    padding: .1rem .5rem;
+}
+
+/* dropdown */
+.select2-container .select2-dropdown {
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    box-shadow: var(--shadow-md);
+    overflow: hidden;
+    font-size: var(--fs-base);
+}
+
+.select2-container.select2-container--open .select2-dropdown--below {
+    margin-top: 4px;
+    border-top: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+}
+
+.select2-container.select2-container--open .select2-dropdown--above {
+    margin-bottom: 4px;
+    border-bottom: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+}
+
+.select2-container .select2-search--dropdown {
+    padding: .5rem;
+}
+
+.select2-container.select2-container--default .select2-search--dropdown .select2-search__field {
+    height: calc(var(--ctl-h) - .25rem);
+    padding: .25rem .65rem;
+    font-size: var(--fs-base);
+    border: 1px solid var(--border-input);
+    border-radius: 6px;
+    outline: 0;
+}
+
+.select2-container.select2-container--default .select2-search--dropdown .select2-search__field:focus {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 .2rem var(--primary-ring);
+}
+
+.select2-container .select2-results__option {
+    padding: .5rem .75rem;
+    font-size: var(--fs-base);
+}
+
+/* pilihan yang sedang terpilih */
+.select2-container.select2-container--default .select2-results__option[aria-selected=true],
+.select2-container.select2-container--default .select2-results__option--selected {
+    background: var(--primary-soft);
+    color: var(--primary);
+    font-weight: 600;
+}
+
+/* pilihan yang sedang disorot (dua selector: Select2 4.0 dan 4.1) */
+.select2-container.select2-container--default .select2-results__option--highlighted[aria-selected],
+.select2-container.select2-container--default .select2-results__option--highlighted.select2-results__option--selectable {
+    background: var(--primary);
+    color: #fff;
+}
+
+.select2-container.select2-container--default .select2-results__option--disabled {
+    color: #9ca3af;
+}
+
+/* Select2 di dalam modal Bootstrap */
+.modal .select2-container {
+    z-index: 1;
+}
+
+
+/* 8. Tabel dan DataTables --------------------------------------------------- */
+.table {
+    color: var(--text);
+}
+
+.table td,
+.table th {
+    padding: .55rem .75rem;
+    vertical-align: middle;
+    font-size: var(--fs-sm);
+    border-color: var(--border);
+}
+
+.table thead th {
+    background: #f8fafc;
+    color: #475569;
+    font-size: var(--fs-xs);
+    font-weight: 600;
+    letter-spacing: .03em;
+    text-transform: uppercase;
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+}
+
+.table-bordered,
+.table-bordered td,
+.table-bordered th {
+    border-color: var(--border);
+}
+
+.table tbody tr {
+    transition: background-color .12s;
+}
+
+.table tbody tr:hover {
+    background-color: #f8fafc;
+}
+
+.table-responsive {
+    -webkit-overflow-scrolling: touch;
+}
+
+.dataTables_wrapper .dataTables_length,
+.dataTables_wrapper .dataTables_filter,
+.dataTables_wrapper .dataTables_info,
+.dataTables_wrapper .dataTables_paginate {
+    font-size: var(--fs-sm);
+    color: var(--text-muted);
+}
+
+.dataTables_wrapper .dataTables_length select,
+.dataTables_wrapper .dataTables_filter input {
+    height: calc(var(--ctl-h) - .25rem);
+    padding: .2rem .6rem;
+    font-size: var(--fs-sm);
+    border: 1px solid var(--border-input);
+    border-radius: var(--radius-sm);
+}
+
+.dataTables_wrapper .dataTables_filter input:focus,
+.dataTables_wrapper .dataTables_length select:focus {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 .2rem var(--primary-ring);
+    outline: 0;
+}
+
+.dataTables_wrapper .dataTables_processing {
+    border-radius: var(--radius-sm);
+    box-shadow: var(--shadow-md);
+}
+
+/* pagination */
+.pagination {
+    gap: .25rem;
+}
+
+.page-link {
+    padding: .3rem .65rem;
+    font-size: var(--fs-sm);
+    color: var(--text);
+    border: 1px solid transparent;
+    border-radius: var(--radius-sm) !important;
+    background: transparent;
+}
+
+.page-link:hover {
+    background: #eef2f7;
+    border-color: transparent;
+    color: var(--text);
+}
+
+.page-item.active .page-link {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #fff;
+}
+
+.page-item.disabled .page-link {
+    background: transparent;
+    color: #9ca3af;
+}
+
+
+/* 9. Modal ------------------------------------------------------------------ */
+.modal-content {
+    border: 0;
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-md);
+}
+
+.modal-header {
+    padding: .8rem 1rem;
+    border-bottom: 1px solid var(--border);
+}
+
+.modal-title {
+    font-size: var(--fs-md);
+    font-weight: 600;
+}
+
+.modal-body {
+    padding: 1rem;
+    max-height: calc(100vh - 11rem);
+    max-height: calc(100dvh - 11rem);
+    overflow-y: auto;
+}
+
+.modal-footer {
+    padding: .7rem 1rem;
+    border-top: 1px solid var(--border);
+}
+
+
+/* 10. Alert, badge, footer -------------------------------------------------- */
+.alert {
+    padding: .65rem .9rem;
+    font-size: var(--fs-sm);
+    border: 0;
+    border-radius: var(--radius-sm);
+}
+
+.badge {
+    padding: .35em .75em;
+    font-size: var(--fs-xs);
+    font-weight: 600;
+    border-radius: 999px;
+}
+
+.main-footer {
+    font-size: var(--fs-xs);
+    padding: .75rem 1rem;
+    color: var(--text-muted);
+    border-top: 1px solid var(--border);
+}
+
+
+/* 11. Sidebar ----------------------------------------------------------------
+   Warna, hover, dan menu aktif. Ukuran teks ikut skala di atas. */
+.main-sidebar {
+    background: var(--sidebar-bg);
+}
+
+.main-sidebar .sidebar {
+    padding-left: .5rem;
+    padding-right: .5rem;
+}
+
+/* logo + nama aplikasi (gambar di blade berukuran 100px, dikecilkan di sini) */
+.main-sidebar .user-panel {
+    border-bottom: 1px solid rgba(255, 255, 255, .08) !important;
+}
+
+.main-sidebar .user-panel .image img {
+    width: 40px;
+    height: 40px;
+    max-width: none;
+    object-fit: contain;
+    padding: 4px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, .06);
+}
+
+.main-sidebar .user-panel .info a {
+    font-size: var(--fs-md) !important;
+    letter-spacing: .08em !important;
+    transition: color .15s;
+}
+
+.main-sidebar .user-panel .info a:hover {
+    color: #7cc0ff !important;
+    text-decoration: none;
+}
+
+.main-sidebar .nav-header {
+    color: #6b7280 !important;
+    font-size: var(--fs-xs);
+    font-weight: 600;
+    letter-spacing: .08em;
+    padding: 1rem .75rem .35rem;
+}
+
+.main-sidebar .nav-sidebar .nav-link {
+    font-size: var(--fs-base);
+    padding: .5rem .75rem;
+    margin: 2px 0;
+    border-radius: var(--radius-sm);
+    transition: background-color .15s, color .15s;
+}
+
+.main-sidebar .nav-sidebar .nav-link:hover {
+    background-color: rgba(255, 255, 255, .07);
+}
+
+.main-sidebar .nav-icon {
+    width: 1.4rem;
+    text-align: center;
+    margin-right: .25rem;
+}
+
+/* menu aktif: latar biru lembut + garis kiri tanpa menggeser isi */
+.main-sidebar .nav-sidebar > .nav-item > .nav-link.active {
+    background-color: var(--primary-soft) !important;
+    box-shadow: inset 3px 0 0 var(--primary);
+    font-weight: 600;
+}
+
+/* submenu */
+.main-sidebar .nav-treeview {
+    padding-left: .75rem;
+}
+
+.main-sidebar .nav-sidebar .nav-treeview .nav-link {
+    font-size: var(--fs-sm);
+    padding-left: 1rem;
+}
+
+.main-sidebar .nav-treeview .nav-link.active {
+    background-color: var(--primary-soft) !important;
+    box-shadow: inset 3px 0 0 var(--primary);
+    color: #7cc0ff !important;
+}
+
+
+/* 12. SweetAlert2 ----------------------------------------------------------- */
+.swal2-popup {
+    font-size: var(--fs-sm);
+    padding: 1.4rem 1.1rem;
+    width: 24em;
+    max-width: 92vw;
+    border-radius: var(--radius);
+}
+
+.swal2-title {
+    font-size: 1.2em;
+    font-weight: 600;
+    padding: .25em 0 0;
+}
+
+.swal2-html-container {
+    font-size: var(--fs-base);
+    margin: .75em 1em .25em;
+}
+
+.swal2-styled {
+    font-size: var(--fs-sm) !important;
+    padding: .5em 1.2em !important;
+    border-radius: var(--radius-sm) !important;
+}
+
+.swal2-input {
+    height: var(--ctl-h);
+    font-size: var(--fs-base);
+    border-radius: var(--radius-sm);
+}
+
+
+/* 13. Mobile (lebar < 768px) ------------------------------------------------ */
+@media (max-width: 767.98px) {
+
+    .container-fluid {
+        padding-left: .5rem;
+        padding-right: .5rem;
+    }
+
+    .card {
+        border-radius: 10px;
+    }
+
+    .card-header,
+    .card-body,
+    .card-footer {
+        padding: .75rem;
+    }
+
+    /* header kartu: judul di atas, tombol di bawah selebar layar */
+    .card-actions,
+    .card-header.d-flex > .ml-auto {
+        width: 100%;
+        margin-top: .5rem;
+        justify-content: stretch;
+    }
+
+    .card-actions .btn,
+    .card-header.d-flex > .ml-auto .btn {
+        flex: 1 1 auto;
+    }
+
+    /* iOS memperbesar layar otomatis kalau teks input < 16px */
+    .form-control,
+    .custom-select,
+    .select2-container.select2-container--default .select2-selection--single .select2-selection__rendered,
+    .select2-container.select2-container--default .select2-search--dropdown .select2-search__field,
+    .select2-container .select2-results__option,
+    .dataTables_wrapper .dataTables_filter input,
+    .dataTables_wrapper .dataTables_length select,
+    .swal2-input {
+        font-size: 16px;
+    }
+
+    /* area sentuh tombol minimal ~36px */
+    .btn {
+        min-height: 2.25rem;
+    }
+
+    .btn-sm {
+        min-height: 2rem;
+    }
+
+    /* dropdown Select2 tidak terlalu tinggi di layar kecil */
+    .select2-container .select2-results > .select2-results__options {
+        max-height: 45vh;
+    }
+
+    .select2-container .select2-results__option {
+        padding: .65rem .75rem;
+    }
+
+    /* modal hampir selebar layar */
+    .modal-dialog {
+        margin: .5rem;
+    }
+
+    .modal-body {
+        max-height: calc(100vh - 9rem);
+        max-height: calc(100dvh - 9rem);
+    }
+
+    /* kontrol DataTables ditumpuk dan selebar layar */
+    .dataTables_wrapper .dataTables_length,
+    .dataTables_wrapper .dataTables_filter {
+        text-align: left;
+        width: 100%;
+    }
+
+    .dataTables_wrapper .dataTables_filter label {
+        display: flex;
+        align-items: center;
+        width: 100%;
+        margin-bottom: .5rem;
+    }
+
+    .dataTables_wrapper .dataTables_filter input {
+        flex: 1;
+        margin-left: .5rem !important;
+        width: auto;
+    }
+
+    .dataTables_wrapper .dataTables_info {
+        text-align: center;
+        padding-top: .25rem;
+    }
+
+    .dataTables_wrapper .dataTables_paginate {
+        margin-top: .25rem;
+    }
+
+    .dataTables_wrapper .dataTables_paginate ul.pagination {
+        justify-content: center;
+        flex-wrap: wrap;
+    }
+
+    /* tombol Pertama / Terakhir disembunyikan supaya pagination muat satu baris */
+    .dataTables_wrapper .page-item.first,
+    .dataTables_wrapper .page-item.last {
+        display: none;
+    }
+
+    .table td,
+    .table th {
+        padding: .45rem .55rem;
+    }
+}
