@@ -15,6 +15,7 @@ use App\Http\Controllers\TujuanController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\AktivitasLogController;
 use App\Http\Controllers\KoreksiController;
+use App\Http\Controllers\ExportController;
 
 // Login
 Route::get("/login", [AuthController::class, "showLogin"])->name("login");
@@ -60,6 +61,10 @@ Route::middleware("auth")->group(function () {
                 InController::class,
                 "destroy",
             ])->name("destroy");
+            Route::put("/in/{transaction}/serial/{baris}/pid", [
+                InController::class,
+                "ubahPid",
+            ])->name("ubahPid");
         });
 
     Route::prefix("move")
@@ -259,6 +264,22 @@ Route::middleware("auth")->group(function () {
             Route::get("/data", [AktivitasLogController::class, "data"])->name(
                 "data",
             );
+        });
+
+    Route::prefix("export")
+        ->name("export.")
+        ->group(function () {
+            Route::get("/in/cek", [ExportController::class, "cekIn"])->name(
+                "in.cek",
+            );
+            Route::get("/in/{transaction}", [
+                ExportController::class,
+                "in",
+            ])->name("in");
+            Route::get("/out/{transaction}", [
+                ExportController::class,
+                "out",
+            ])->name("out");
         });
 
     Route::get("/chat", [ChatController::class, "index"])->name("chat");

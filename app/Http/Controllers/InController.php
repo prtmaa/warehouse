@@ -146,11 +146,26 @@ class InController extends Controller
                         '">-</span>';
                 }
 
-                return '<button type="button" class="btn btn-sm btn-danger btn-flat btn-hapus-in" data-url="' .
+                $tombol = "";
+
+                // PID masih kosong / "-" -> boleh diisi (server tetap memeriksa lagi)
+                if ($this->hapus->pidKosong($r->pid)) {
+                    $tombol .=
+                        '<button type="button" class="btn btn-sm btn-warning btn-flat btn-edit-pid" data-url="' .
+                        e(route("in.ubahPid", [$transaction->id, $r->id])) .
+                        '" data-serial="' .
+                        e($r->serial_no) .
+                        '"><i class="fa fa-pen"></i> PID</button> ';
+                }
+
+                $tombol .=
+                    '<button type="button" class="btn btn-sm btn-danger btn-flat btn-hapus-in" data-url="' .
                     e(route("in.hapusSerial", [$transaction->id, $r->id])) .
                     '" data-serial="' .
                     e($r->serial_no) .
                     '"><i class="fa fa-trash"></i> Hapus</button>';
+
+                return $tombol;
             })
             ->rawColumns(["aksi"])
             ->make(true);
@@ -201,6 +216,32 @@ class InController extends Controller
         $this->hapus->hapusBarisIn($baris);
 
         return response()->json("Nomor seri berhasil dihapus", 200);
+    }
+
+    /** Isi PID yang masih kosong / "-" pada baris IN (belum diproses). */
+    public function ubahPid(
+        Request $request,
+        Transaction $transaction,
+        TransactionItem $baris,
+    ) {
+        Akses::pastikanBolehInput();
+        abort_unless(
+            $transaction->type === "in" &&
+                (int) $baris->transaction_id === (int) $transaction->id,
+            404,
+        );
+
+        $data = $request->validate(
+            ["pid" => "required|string|max:100"],
+            [
+                "pid.required" => "PID wajib diisi.",
+                "pid.max" => "PID maksimal 100 karakter.",
+            ],
+        );
+
+        $this->hapus->ubahPidBarisIn($baris, $data["pid"]);
+
+        return response()->json("PID berhasil diubah", 200);
     }
 
     /** Ubah tanggal header (hanya selama masih kosong). */

@@ -1,7 +1,7 @@
 @extends('layouts.master')
 
 @section('tittle')
-    IN Blast Out - {{ $in->trx_date->format('d-m-Y') }}
+    IN Blast Out
 @endsection
 
 @section('breadcrumb')
@@ -20,11 +20,11 @@
 
                 <div class="card">
                     <div class="card-header d-flex justify-content-between align-items-center flex-wrap">
-                        <h3 class="card-title mb-0 float-none">
-                            <span class="badge badge-primary"><span id="jumlah">0</span> nomor seri</span>
+                        <h3 class="card-title">
+                            {{ $in->trx_date->format('d-m-Y') }}
+                            <span class="badge badge-primary ml-1"><span id="jumlah">0</span> nomor seri</span>
                         </h3>
-
-                        <div class="ml-auto text-right">
+                        <div>
                             <span id="aksi-tanggal" class="{{ $punyaIsi ? 'd-none' : '' }}">
                                 <button type="button" id="btn-ubah-tanggal" class="btn btn-warning btn-sm">
                                     <i class="fa fa-pen"></i> Ubah Tanggal
@@ -33,6 +33,9 @@
                                     <i class="fa fa-trash"></i> Hapus Tanggal
                                 </button>
                             </span>
+                            <a href="{{ route('export.in', $in->id) }}" class="btn btn-success btn-sm">
+                                <i class="fa fa-file-excel"></i> Excel
+                            </a>
                             <a href="{{ route('in.index') }}" class="btn btn-secondary btn-sm">
                                 <i class="fa fa-list"></i> Daftar Tanggal
                             </a>
@@ -64,14 +67,12 @@
 
                                 <div class="form-group col-12 col-md-3">
                                     <label for="serial_no">No Seri</label>
-                                    <input type="number" name="serial_no" id="serial_no" class="form-control"
-                                        inputmode="numeric" min="0" required>
+                                    <input type="text" name="serial_no" id="serial_no" class="form-control" required>
                                 </div>
 
                                 <div class="form-group col-6 col-md-2">
                                     <label for="cs">CS</label>
-                                    <input type="number" name="cs" id="cs" class="form-control"
-                                        inputmode="numeric" min="0" required>
+                                    <input type="text" name="cs" id="cs" class="form-control" required>
                                 </div>
 
                                 <div class="form-group col-6 col-md-2">
@@ -86,10 +87,10 @@
                                 </div>
                             </div>
 
-                            <button type="submit" id="btn-simpan" class="btn btn-sm btn-primary">
+                            <button type="submit" id="btn-simpan" class="btn btn-primary">
                                 <i class="fa fa-save"></i> Simpan
                             </button>
-
+                            <small class="text-muted ml-2">Setelah simpan, hanya No Seri yang dikosongkan.</small>
                         </form>
                     </div>
                 </div>
@@ -107,8 +108,7 @@
                                 <th>CS</th>
                                 <th>PID</th>
                                 <th>Karung</th>
-                                <th>Diinput oleh</th>
-                                <th style="width: 100px;">Aksi</th>
+                                <th style="width: 170px;">Aksi</th>
                             </thead>
                             <tbody>
 
@@ -217,11 +217,6 @@
                             name: 'transaction_items.karung'
                         },
                         {
-                            data: 'input_by',
-                            searchable: false,
-                            orderable: false
-                        },
-                        {
                             data: 'aksi',
                             searchable: false,
                             orderable: false
@@ -275,6 +270,58 @@
                         .always(() => {
                             tombol.prop('disabled', false);
                         });
+                });
+
+                // Isi PID yang masih kosong / "-"
+                $(document).on('click', '.btn-edit-pid', function() {
+                    const url = $(this).data('url');
+                    const serial = esc(String($(this).data('serial')));
+
+                    Swal.fire({
+                        title: 'Isi PID ' + serial,
+                        input: 'text',
+                        inputLabel: 'PID / Rak',
+                        inputAttributes: {
+                            maxlength: 100,
+                            autocomplete: 'off'
+                        },
+                        inputValidator: (nilai) => {
+                            const v = (nilai || '').trim();
+                            return (v === '' || v === '-') ? 'PID wajib diisi' : undefined;
+                        },
+                        showCancelButton: true,
+                        confirmButtonText: 'Simpan',
+                        cancelButtonText: 'Batal'
+                    }).then((hasil) => {
+                        if (!hasil.isConfirmed) {
+                            return;
+                        }
+
+                        $.post(url, {
+                                '_token': '{{ csrf_token() }}',
+                                '_method': 'put',
+                                'pid': hasil.value
+                            })
+                            .done(() => {
+                                table.ajax.reload(null, false);
+
+                                Swal.fire({
+                                    toast: true,
+                                    position: 'top-end',
+                                    icon: 'success',
+                                    title: 'PID tersimpan',
+                                    showConfirmButton: false,
+                                    timer: 1500
+                                });
+                            })
+                            .fail((xhr) => {
+                                Swal.fire({
+                                    icon: 'warning',
+                                    title: 'Oops...',
+                                    html: pesanError(xhr, 'PID gagal diubah')
+                                });
+                            });
+                    });
                 });
 
                 // Hapus satu nomor seri yang salah ketik (belum diproses)

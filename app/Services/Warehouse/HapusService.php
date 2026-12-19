@@ -34,7 +34,7 @@ class HapusService
             $trx->voided_at ||
             $baris->voided_at
         ) {
-            return "Hanya nomor seri IN yang masih berlaku yang bisa dihapus.";
+            return "Hanya nomor seri IN yang masih berlaku yang bisa diubah atau dihapus.";
         }
 
         $asli = $this->riwayatIn($baris);
@@ -149,6 +149,89 @@ class HapusService
                 "transaksi",
                 $baris->transaction_id,
                 $catatan + ["item" => $namaItem, "tanggal" => $tanggal],
+            );
+        });
+    }
+
+    /** PID dianggap kosong kalau null, string kosong, atau "-". */
+    public function pidKosong(?string $pid): bool
+    {
+        $p = trim((string) $pid);
+
+        return $p === "" || $p === "-";
+    }
+
+    /**
+     * Isi PID yang masih kosong / "-" pada baris IN.
+     * Syaratnya sama dengan hapus. PID di baris IN, di riwayat 'in' (to_pid),
+     * dan di nomor seri diubah bersamaan supaya tetap konsisten.
+     */
+    public function ubahPidBarisIn(
+        TransactionItem $baris,
+        string $pidBaru,
+    ): void {
+        DB::transaction(function () use ($baris, $pidBaru) {
+            $baris = TransactionItem::lockForUpdate()->findOrFail($baris->id);
+            $serial = Serial::lockForUpdate()->findOrFail($baris->serial_id);
+
+            $asli = $this->riwayatIn($baris);
+
+            if (!$asli) {
+                $this->fail("Riwayat IN untuk baris ini tidak ditemukan.");
+            }
+
+            abort_unless(
+                Akses::bolehHapusIn($asli),
+                403,
+                Akses::PESAN_HAPUS_IN,
+            );
+
+            if (!$this->pidKosong($baris->pid)) {
+                $this->fail(
+                    "PID sudah terisi. Untuk memindahkan lokasi gunakan MOVE.",
+                );
+            }
+
+            $alasan = $this->alasanTidakBisa($baris);
+
+            if ($alasan !== null) {
+                $this->fail($alasan);
+            }
+
+            $pid = Lokasi::rapikan($pidBaru);
+
+            if ($this->pidKosong($pid)) {
+                $this->fail("PID baru wajib diisi.");
+            }
+
+            $lama = $baris->pid;
+
+            $baris->pid = $pid;
+            $baris->save();
+
+            $asli->to_pid = $pid;
+            $asli->save();
+
+            $serial->pid = $pid;
+            $serial->save();
+
+            $namaItem = $serial->item->name ?? "-";
+            $tanggal = $baris->transaction?->trx_date?->format("d-m-Y") ?? "-";
+
+            Aktivitas::catat(
+                "in.ubah_pid",
+                "Isi PID nomor seri {$serial->serial_no} ({$namaItem}) pada IN tanggal {$tanggal}: " .
+                    ($lama ?: "kosong") .
+                    " -> {$pid}",
+                "transaksi",
+                $baris->transaction_id,
+                [
+                    "serial_no" => $serial->serial_no,
+                    "item" => $namaItem,
+                    "pid_lama" => $lama,
+                    "pid_baru" => $pid,
+                    "tanggal" => $tanggal,
+                ],
             );
         });
     }

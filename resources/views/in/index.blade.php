@@ -43,7 +43,31 @@
 
                 <div class="card">
                     <div class="card-header">
-                        <h4 class="card-title">Daftar Tanggal</h4>
+                        <h3 class="card-title">Export Excel IN per Hari</h3>
+                    </div>
+                    <div class="card-body">
+                        <form id="form-export-in" autocomplete="off">
+                            <label for="tgl_export">Pilih tanggal</label>
+                            <div class="input-group" style="max-width: 320px;">
+                                <input type="date" id="tgl_export" class="form-control"
+                                    value="{{ now()->toDateString() }}" required>
+                                <div class="input-group-append">
+                                    <button type="submit" class="btn btn-success">
+                                        <i class="fa fa-file-excel"></i> Unduh
+                                    </button>
+                                </div>
+                            </div>
+                            <small class="text-muted d-block mt-2">
+                                Satu sheet per user yang menginput pada hari itu. Sisa OUT yang di-IN kembali pada hari yang
+                                sama ada di sheet "IN Sisa".
+                            </small>
+                        </form>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">Daftar Tanggal</h3>
                     </div>
                     <div class="card-body table-responsive">
                         <table id="tabel-in" class="table text-center table-bordered">
@@ -67,6 +91,28 @@
 
     @push('js')
         <script>
+            $(function() {
+                $('#form-export-in').on('submit', function(e) {
+                    e.preventDefault();
+
+                    $.get('{{ route('export.in.cek') }}', {
+                            tanggal: $('#tgl_export').val()
+                        })
+                        .done((res) => {
+                            window.location.href = res.url;
+                        })
+                        .fail((xhr) => {
+                            const pesan = xhr.responseJSON?.errors?.tanggal?.[0] ?? 'Export gagal';
+
+                            Swal.fire({
+                                icon: 'warning',
+                                title: 'Oops...',
+                                text: pesan
+                            });
+                        });
+                });
+            });
+
             function esc(teks) {
                 return $('<div>').text(teks).html();
             }

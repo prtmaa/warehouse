@@ -1,7 +1,7 @@
 @extends('layouts.master')
 
 @section('tittle')
-    Outbound - {{ $nomorDo }}
+    OUT Barang
 @endsection
 
 @php
@@ -26,6 +26,7 @@
                 <div class="card">
                     <div class="card-header d-flex justify-content-between align-items-center flex-wrap">
                         <h3 class="card-title">
+                            OUT - DO {{ $nomorDo }}
                             @if ($batal)
                                 <span class="badge badge-secondary ml-1">Dibatalkan</span>
                             @elseif ($draft)
@@ -35,6 +36,9 @@
                             @endif
                         </h3>
                         <div>
+                            <a href="{{ route('export.out', $out->id) }}" class="btn btn-success btn-sm">
+                                <i class="fa fa-file-excel"></i> Excel
+                            </a>
                             @if ($draft && $bolehInput)
                                 <button type="button" id="btn-edit" class="btn btn-warning btn-sm" data-toggle="modal"
                                     data-target="#modal-edit">
