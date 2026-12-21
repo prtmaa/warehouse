@@ -108,8 +108,8 @@
                                 @csrf
                                 <div class="input-group" style="max-width: 480px;">
                                     <input type="text" name="serial_no" id="serial_no" class="form-control"
-                                        list="daftar-serial" placeholder="Ketik atau scan nomor seri, lalu Enter" autofocus
-                                        required>
+                                        list="daftar-serial" placeholder="Ketik atau scan nomor seri atau PID, lalu Enter"
+                                        autofocus required>
                                     <datalist id="daftar-serial"></datalist>
                                     <div class="input-group-append">
                                         <button type="submit" id="btn-tambah" class="btn btn-primary">
@@ -118,7 +118,9 @@
                                     </div>
                                 </div>
                                 <small class="text-muted d-block mt-2">
-                                    Hanya nomor seri yang ada di gudang. Seluruh karung nomor seri ikut keluar.
+                                    Cari dengan nomor seri atau PID. Kalau satu PID berisi lebih dari satu nomor seri,
+                                    pilih nomor seri dari saran. Hanya nomor seri yang ada di gudang.
+                                    Seluruh karung nomor seri ikut keluar.
                                 </small>
                             </form>
                         </div>

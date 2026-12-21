@@ -19,49 +19,44 @@
 
                 <div class="card">
                     <div class="card-body">
-                        <form action="{{ route('in.open') }}" method="post">
-                            @csrf
-                            <label for="trx_date">Pilih tanggal</label>
-                            <div class="input-group" style="max-width: 320px;">
-                                <input type="date" name="trx_date" id="trx_date" class="form-control"
-                                    value="{{ old('trx_date', now()->toDateString()) }}" required>
-                                <div class="input-group-append">
-                                    <button type="submit" class="btn btn-primary">
-                                        <i class="fa fa-folder-open"></i> Buka
-                                    </button>
-                                </div>
-                            </div>
-                            @error('trx_date')
-                                <span class="help-block with-errors">{{ $message }}</span>
-                            @enderror
-                            <small class="text-muted d-block mt-2">
-                                Tanggal yang sudah pernah dibuat akan dilanjutkan, bukan dibuat ulang.
-                            </small>
-                        </form>
-                    </div>
-                </div>
+                        <div class="d-flex flex-wrap justify-content-between align-items-start">
 
-                <div class="card">
-                    <div class="card-header">
-                        <h3 class="card-title">Export Excel IN per Hari</h3>
-                    </div>
-                    <div class="card-body">
-                        <form id="form-export-in" autocomplete="off">
-                            <label for="tgl_export">Pilih tanggal</label>
-                            <div class="input-group" style="max-width: 320px;">
-                                <input type="date" id="tgl_export" class="form-control"
-                                    value="{{ now()->toDateString() }}" required>
-                                <div class="input-group-append">
-                                    <button type="submit" class="btn btn-success">
-                                        <i class="fa fa-file-excel"></i> Unduh
-                                    </button>
+                            {{-- Kiri: pilih tanggal IN --}}
+                            <form action="{{ route('in.open') }}" method="post" class="mb-3 mb-md-0">
+                                @csrf
+                                <label for="trx_date">Pilih tanggal</label>
+                                <div class="input-group" style="max-width: 320px;">
+                                    <input type="date" name="trx_date" id="trx_date" class="form-control"
+                                        value="{{ old('trx_date', now()->toDateString()) }}" required>
+                                    <div class="input-group-append">
+                                        <button type="submit" class="btn btn-primary">
+                                            <i class="fa fa-folder-open"></i> Buka
+                                        </button>
+                                    </div>
                                 </div>
-                            </div>
-                            <small class="text-muted d-block mt-2">
-                                Satu sheet per user yang menginput pada hari itu. Sisa OUT yang di-IN kembali pada hari yang
-                                sama ada di sheet "IN Sisa".
-                            </small>
-                        </form>
+                                @error('trx_date')
+                                    <span class="help-block with-errors">{{ $message }}</span>
+                                @enderror
+                                <small class="text-muted d-block mt-2">
+                                    Tanggal yang sudah pernah dibuat akan dilanjutkan, bukan dibuat ulang.
+                                </small>
+                            </form>
+
+                            {{-- Kanan: export Excel IN per hari --}}
+                            <form id="form-export-in" autocomplete="off" class="ml-md-auto text-md-right">
+                                <label for="tgl_export">Export Excel IN per hari</label>
+                                <div class="input-group ml-md-auto" style="max-width: 320px;">
+                                    <input type="date" id="tgl_export" class="form-control"
+                                        value="{{ now()->toDateString() }}" required>
+                                    <div class="input-group-append">
+                                        <button type="submit" class="btn btn-success">
+                                            <i class="fa fa-file-excel"></i> Unduh
+                                        </button>
+                                    </div>
+                                </div>
+                            </form>
+
+                        </div>
                     </div>
                 </div>
 

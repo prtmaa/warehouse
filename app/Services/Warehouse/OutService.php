@@ -115,11 +115,9 @@ class OutService
                 ->keyBy(fn($s) => mb_strtolower($s->serial_no));
 
             foreach ($nos as $no) {
-                $serial = $serials[mb_strtolower($no)] ?? null;
-
-                if (!$serial) {
-                    $this->fail("Nomor seri {$no} tidak ditemukan.");
-                }
+                // cari sebagai nomor seri dulu; kalau tidak ada, coba sebagai PID
+                $serial =
+                    $serials[mb_strtolower($no)] ?? $this->cariDariPid($no);
 
                 if ($serial->status !== "in") {
                     $this->fail(
@@ -272,6 +270,32 @@ class OutService
 
             return $out->load("items.serial.item");
         });
+    }
+
+    /**
+     * Input bukan nomor seri, jadi dianggap PID. Hanya diterima kalau PID itu
+     * berisi tepat satu nomor seri yang ada di gudang. Kalau lebih dari satu,
+     * pengguna harus memilih nomor seri-nya (lewat saran pencarian).
+     */
+    private function cariDariPid(string $pid): Serial
+    {
+        $hasil = Serial::where("pid", $pid)
+            ->where("status", "in")
+            ->lockForUpdate()
+            ->limit(2)
+            ->get();
+
+        if ($hasil->isEmpty()) {
+            $this->fail("Nomor seri atau PID {$pid} tidak ditemukan.");
+        }
+
+        if ($hasil->count() > 1) {
+            $this->fail(
+                "PID {$pid} berisi lebih dari satu nomor seri. Pilih salah satu nomor seri dari saran pencarian.",
+            );
+        }
+
+        return $hasil->first();
     }
 
     private function assertDraft(Transaction $out): void

@@ -250,7 +250,7 @@ class OutController extends Controller
             ->make(true);
     }
 
-    /** Saran nomor seri (yang ada di gudang dan belum masuk draft OUT mana pun). */
+    /** Saran nomor seri atau PID (yang ada di gudang dan belum masuk draft OUT mana pun). */
     public function cari(Request $request, Transaction $transaction)
     {
         abort_unless($transaction->type === "out", 404);
@@ -265,7 +265,11 @@ class OutController extends Controller
 
         $hasil = Serial::with("item:id,name")
             ->where("status", "in")
-            ->where("serial_no", "like", $q . "%")
+            ->where(
+                fn($w) => $w
+                    ->where("serial_no", "like", $q . "%")
+                    ->orWhere("pid", "like", $q . "%"),
+            )
             ->whereNotExists(function ($sub) {
                 $sub->selectRaw(1)
                     ->from("transaction_items as ti")
@@ -280,6 +284,7 @@ class OutController extends Controller
                     ->where("t.status", "draft")
                     ->whereNull("t.voided_at");
             })
+            ->orderBy("pid")
             ->orderBy("serial_no")
             ->limit(10)
             ->get();
@@ -307,9 +312,12 @@ class OutController extends Controller
 
         $this->service->addSerials($transaction, [$data["serial_no"]]);
 
-        $serial = Serial::with("item:id,name")
-            ->where("serial_no", trim($data["serial_no"]))
-            ->first();
+        // input bisa nomor seri atau PID, jadi ambil dari baris yang baru ditambahkan
+        $serial = $transaction
+            ->items()
+            ->with("serial.item:id,name")
+            ->orderByDesc("id")
+            ->first()?->serial;
 
         return response()->json([
             "pesan" => "Ditambahkan",
