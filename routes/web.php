@@ -16,6 +16,7 @@ use App\Http\Controllers\UserController;
 use App\Http\Controllers\AktivitasLogController;
 use App\Http\Controllers\KoreksiController;
 use App\Http\Controllers\ExportController;
+use App\Http\Controllers\PidController;
 
 // Login
 Route::get("/login", [AuthController::class, "showLogin"])->name("login");
@@ -30,6 +31,9 @@ Route::middleware("auth")->group(function () {
         "item.data",
     );
     Route::resource("/item", ItemController::class);
+
+    Route::get("/pid/data", [PidController::class, "data"])->name("pid.data");
+    Route::resource("/pid", PidController::class);
 
     Route::prefix("in")
         ->name("in.")

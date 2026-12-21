@@ -72,12 +72,23 @@
 
                                 <div class="form-group col-6 col-md-2">
                                     <label for="cs">CS</label>
-                                    <input type="text" name="cs" id="cs" class="form-control" required>
+                                    <select name="cs" id="cs" class="form-control" required>
+                                        <option value="" disabled selected>Pilih CS</option>
+                                        <option value="1">1</option>
+                                        <option value="2">2</option>
+                                        <option value="5">5</option>
+                                    </select>
                                 </div>
 
                                 <div class="form-group col-6 col-md-2">
                                     <label for="pid">PID / Rak</label>
-                                    <input type="text" name="pid" id="pid" class="form-control">
+                                    {{-- <input type="text" name="pid" id="pid" class="form-control"> --}}
+                                    <select name="pid" id="pid" class="form-control" required>
+                                        <option value=""></option>
+                                        @foreach ($pallets as $pallet)
+                                            <option value="{{ $pallet->pallet }}">{{ $pallet->pallet }}</option>
+                                        @endforeach
+                                    </select>
                                 </div>
 
                                 <div class="form-group col-6 col-md-2">
@@ -143,6 +154,7 @@
                 return esc(bawaan);
             }
 
+
             $(function() {
                 $('#item_id').select2({
                     placeholder: 'Pilih item',
@@ -164,6 +176,30 @@
                 // setelah item dipilih, langsung ke No Seri
                 $('#item_id').on('select2:select', function() {
                     $('#serial_no').focus();
+                });
+
+                $('#cs').select2({
+                    placeholder: 'Pilih CS',
+                    width: '100%',
+                    language: {
+                        noResults: () => 'CS tidak ditemukan'
+                    }
+                });
+
+                $('#cs').on('select2:select', function() {
+                    $('#pid').focus();
+                });
+
+                $('#pid').select2({
+                    placeholder: 'Pilih PID',
+                    width: '100%',
+                    language: {
+                        noResults: () => 'PID tidak ditemukan'
+                    }
+                });
+
+                $('#pid').on('select2:select', function() {
+                    $('#karung').focus();
                 });
 
                 table = $('#tabel-serial').DataTable({

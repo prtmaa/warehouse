@@ -116,6 +116,13 @@
                         <p>Tujuan</p>
                     </a>
                 </li>
+                <li class="nav-item">
+                    <a href="{{ route('pid.index') }}"
+                        class="nav-link {{ request()->routeIs('pid.*') ? 'active' : '' }} text-light">
+                        <i class="nav-icon fa fa-layer-group"></i>
+                        <p>PID</p>
+                    </a>
+                </li>
 
                 @if (\App\Services\Warehouse\Akses::bolehKelolaUser())
                     <li class="nav-item">

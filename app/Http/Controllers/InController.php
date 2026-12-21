@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Item;
+use App\Models\Pid;
 use App\Models\Transaction;
 use App\Models\TransactionItem;
 use App\Services\Warehouse\Akses;
@@ -96,10 +97,12 @@ class InController extends Controller
         );
 
         $items = Item::orderBy("name")->get(["id", "name"]);
+        $pallets = Pid::orderBy("pallet")->get(["id", "pallet"]);
 
         return view("in.show", [
             "in" => $transaction,
             "items" => $items,
+            "pallets" => $pallets,
             "punyaIsi" => $transaction->items()->exists(),
         ]);
     }
