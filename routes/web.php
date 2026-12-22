@@ -16,6 +16,7 @@ use App\Http\Controllers\UserController;
 use App\Http\Controllers\AktivitasLogController;
 use App\Http\Controllers\KoreksiController;
 use App\Http\Controllers\ExportController;
+use App\Http\Controllers\MoverController;
 use App\Http\Controllers\PidController;
 
 // Login
@@ -34,6 +35,11 @@ Route::middleware("auth")->group(function () {
 
     Route::get("/pid/data", [PidController::class, "data"])->name("pid.data");
     Route::resource("/pid", PidController::class);
+
+    Route::get("/mover/data", [MoverController::class, "data"])->name(
+        "mover.data",
+    );
+    Route::resource("/mover", MoverController::class);
 
     Route::prefix("in")
         ->name("in.")
@@ -69,6 +75,10 @@ Route::middleware("auth")->group(function () {
                 InController::class,
                 "ubahPid",
             ])->name("ubahPid");
+            Route::put("/in/{transaction}/serial/{baris}/cs", [
+                InController::class,
+                "ubahCs",
+            ])->name("ubahCs");
         });
 
     Route::prefix("move")

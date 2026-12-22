@@ -144,14 +144,24 @@ class InService
 
     /**
      * Tambah satu nomor seri ke header IN.
+     * CS dan PID boleh kosong (disimpan "-", bisa diisi nanti dari halaman IN).
+     * Kode produksi boleh kosong.
      *
-     * @param array $data ['item_id','serial_no','cs','pid','karung']
+     * @param array $data ['item_id','serial_no','kode_produksi','cs','pid','karung']
      */
     public function addSerial(Transaction $in, array $data): Transaction
     {
         $itemId = (int) ($data["item_id"] ?? 0);
         $serialNo = trim((string) ($data["serial_no"] ?? ""));
+
+        $kode = trim((string) ($data["kode_produksi"] ?? ""));
+        $kode = $kode === "" ? null : $kode;
+
         $cs = Lokasi::rapikan($data["cs"] ?? "");
+        if ($cs === null || trim((string) $cs) === "") {
+            $cs = "-";
+        }
+
         $pid = Lokasi::rapikan($data["pid"] ?? "");
         if ($pid === null || trim((string) $pid) === "") {
             $pid = "-";
@@ -169,6 +179,7 @@ class InService
             $in,
             $itemId,
             $serialNo,
+            $kode,
             $cs,
             $pid,
             $karung,
@@ -240,9 +251,24 @@ class InService
                     "cs" => null,
                     "pid" => null,
                     "karung" => 0,
+                    "kode_produksi" => $kode,
                     "status" => "out",
                     "created_by" => auth()->id(),
                 ]);
+            }
+
+            // 1 nomor seri = 1 kode produksi: kalau masih kosong diisi, kalau sudah ada dan berbeda ditolak.
+            if ($kode !== null && $serial->kode_produksi !== $kode) {
+                if (
+                    $serial->kode_produksi !== null &&
+                    $serial->kode_produksi !== ""
+                ) {
+                    throw ValidationException::withMessages([
+                        "kode_produksi" => "No seri {$serialNo} sudah terdaftar dengan kode produksi '{$serial->kode_produksi}'.",
+                    ]);
+                }
+
+                $serial->update(["kode_produksi" => $kode]);
             }
 
             $in->items()->create([

@@ -120,6 +120,7 @@ class InController extends Controller
             ->select(
                 "transaction_items.*",
                 "serials.serial_no",
+                "serials.kode_produksi",
                 "items.name as item_name",
                 DB::raw("(
                     SELECT u.name
@@ -151,6 +152,16 @@ class InController extends Controller
 
                 $tombol = "";
 
+                // CS masih kosong / "-" -> boleh diisi (server tetap memeriksa lagi)
+                if ($this->hapus->csKosong($r->cs)) {
+                    $tombol .=
+                        '<button type="button" class="btn btn-sm btn-warning btn-flat btn-edit-cs" data-url="' .
+                        e(route("in.ubahCs", [$transaction->id, $r->id])) .
+                        '" data-serial="' .
+                        e($r->serial_no) .
+                        '"><i class="fa fa-pen"></i> CS</button> ';
+                }
+
                 // PID masih kosong / "-" -> boleh diisi (server tetap memeriksa lagi)
                 if ($this->hapus->pidKosong($r->pid)) {
                     $tombol .=
@@ -166,7 +177,7 @@ class InController extends Controller
                     e(route("in.hapusSerial", [$transaction->id, $r->id])) .
                     '" data-serial="' .
                     e($r->serial_no) .
-                    '"><i class="fa fa-trash"></i> Hapus</button>';
+                    '"><i class="fa fa-trash"></i></button>';
 
                 return $tombol;
             })
@@ -184,7 +195,8 @@ class InController extends Controller
             [
                 "item_id" => "required|exists:items,id",
                 "serial_no" => "required|string|max:100",
-                "cs" => "required|string|max:100",
+                "kode_produksi" => "nullable|string|max:100",
+                "cs" => "nullable|string|max:100",
                 "pid" => "nullable|string|max:100",
                 "karung" => "required|integer|min:1",
             ],
@@ -192,7 +204,7 @@ class InController extends Controller
                 "item_id.required" => "Item wajib dipilih.",
                 "item_id.exists" => "Item tidak ditemukan.",
                 "serial_no.required" => "Nomor seri wajib diisi.",
-                "cs.required" => "CS wajib diisi.",
+                "kode_produksi.max" => "Kode produksi maksimal 100 karakter.",
                 "karung.required" => "Jumlah karung wajib diisi.",
                 "karung.integer" => "Jumlah karung harus berupa angka.",
                 "karung.min" => "Jumlah karung minimal 1.",
@@ -219,6 +231,32 @@ class InController extends Controller
         $this->hapus->hapusBarisIn($baris);
 
         return response()->json("Nomor seri berhasil dihapus", 200);
+    }
+
+    /** Isi CS yang masih kosong / "-" pada baris IN (belum diproses). */
+    public function ubahCs(
+        Request $request,
+        Transaction $transaction,
+        TransactionItem $baris,
+    ) {
+        Akses::pastikanBolehInput();
+        abort_unless(
+            $transaction->type === "in" &&
+                (int) $baris->transaction_id === (int) $transaction->id,
+            404,
+        );
+
+        $data = $request->validate(
+            ["cs" => "required|string|in:1,2,5"],
+            [
+                "cs.required" => "CS wajib dipilih.",
+                "cs.in" => "CS tidak valid.",
+            ],
+        );
+
+        $this->hapus->ubahCsBarisIn($baris, $data["cs"]);
+
+        return response()->json("CS berhasil diubah", 200);
     }
 
     /** Isi PID yang masih kosong / "-" pada baris IN (belum diproses). */

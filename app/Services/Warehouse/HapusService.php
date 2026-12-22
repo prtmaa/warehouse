@@ -10,18 +10,35 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 
 /**
- * HAPUS baris IN yang salah ketik (tanpa jejak di database, supaya tidak jadi sampah).
+ * HAPUS / ISI CS-PID baris IN yang salah ketik atau belum lengkap
+ * (tanpa jejak di database, supaya tidak jadi sampah).
  *
  * Syarat: baris itu kejadian TERAKHIR nomor serinya (belum ada MOVE/OUT/koreksi sesudahnya),
  * nomor seri tidak sedang ada di draft OUT, dan pemakai berhak (lihat Akses::bolehHapusIn).
- * Setiap penghapusan dicatat di log aplikasi (storage/logs).
+ * Setiap perubahan dicatat di log aktivitas.
  *
  * Beda dengan VoidService: void meninggalkan jejak, dipakai untuk OUT / IN sisa / MOVE.
  */
 class HapusService
 {
+    /** CS dianggap kosong kalau null, string kosong, atau "-". */
+    public function csKosong(?string $cs): bool
+    {
+        $c = trim((string) $cs);
+
+        return $c === "" || $c === "-";
+    }
+
+    /** PID dianggap kosong kalau null, string kosong, atau "-". */
+    public function pidKosong(?string $pid): bool
+    {
+        $p = trim((string) $pid);
+
+        return $p === "" || $p === "-";
+    }
+
     /**
-     * Alasan baris tidak bisa dihapus, atau null kalau boleh. Tidak melempar error (dipakai tampilan).
+     * Alasan baris tidak bisa diubah/dihapus, atau null kalau boleh. Tidak melempar error (dipakai tampilan).
      */
     public function alasanTidakBisa(TransactionItem $baris): ?string
     {
@@ -153,18 +170,81 @@ class HapusService
         });
     }
 
-    /** PID dianggap kosong kalau null, string kosong, atau "-". */
-    public function pidKosong(?string $pid): bool
+    /**
+     * Isi CS yang masih kosong / "-" pada baris IN. Syaratnya sama dengan hapus.
+     * CS di baris IN, di riwayat 'in' (to_cs), dan di nomor seri diubah bersamaan supaya konsisten.
+     */
+    public function ubahCsBarisIn(TransactionItem $baris, string $csBaru): void
     {
-        $p = trim((string) $pid);
+        DB::transaction(function () use ($baris, $csBaru) {
+            $baris = TransactionItem::lockForUpdate()->findOrFail($baris->id);
+            $serial = Serial::lockForUpdate()->findOrFail($baris->serial_id);
 
-        return $p === "" || $p === "-";
+            $asli = $this->riwayatIn($baris);
+
+            if (!$asli) {
+                $this->fail("Riwayat IN untuk baris ini tidak ditemukan.");
+            }
+
+            abort_unless(
+                Akses::bolehHapusIn($asli),
+                403,
+                Akses::PESAN_HAPUS_IN,
+            );
+
+            if (!$this->csKosong($baris->cs)) {
+                $this->fail(
+                    "CS sudah terisi. Untuk memindahkan lokasi gunakan MOVE.",
+                );
+            }
+
+            $alasan = $this->alasanTidakBisa($baris);
+
+            if ($alasan !== null) {
+                $this->fail($alasan);
+            }
+
+            $cs = Lokasi::rapikan($csBaru);
+
+            if ($this->csKosong($cs)) {
+                $this->fail("CS baru wajib diisi.");
+            }
+
+            $lama = $baris->cs;
+
+            $baris->cs = $cs;
+            $baris->save();
+
+            $asli->to_cs = $cs;
+            $asli->save();
+
+            $serial->cs = $cs;
+            $serial->save();
+
+            $namaItem = $serial->item->name ?? "-";
+            $tanggal = $baris->transaction?->trx_date?->format("d-m-Y") ?? "-";
+
+            Aktivitas::catat(
+                "in.ubah_cs",
+                "Isi CS nomor seri {$serial->serial_no} ({$namaItem}) pada IN tanggal {$tanggal}: " .
+                    ($lama ?: "kosong") .
+                    " -> {$cs}",
+                "transaksi",
+                $baris->transaction_id,
+                [
+                    "serial_no" => $serial->serial_no,
+                    "item" => $namaItem,
+                    "cs_lama" => $lama,
+                    "cs_baru" => $cs,
+                    "tanggal" => $tanggal,
+                ],
+            );
+        });
     }
 
     /**
-     * Isi PID yang masih kosong / "-" pada baris IN.
-     * Syaratnya sama dengan hapus. PID di baris IN, di riwayat 'in' (to_pid),
-     * dan di nomor seri diubah bersamaan supaya tetap konsisten.
+     * Isi PID yang masih kosong / "-" pada baris IN. Syaratnya sama dengan hapus.
+     * PID di baris IN, di riwayat 'in' (to_pid), dan di nomor seri diubah bersamaan supaya konsisten.
      */
     public function ubahPidBarisIn(
         TransactionItem $baris,

@@ -8,9 +8,17 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Serial extends Model
 {
-    protected $fillable = ['item_id', 'serial_no', 'cs', 'pid', 'karung', 'status', 'created_by'];
-
-    protected $casts = ['karung' => 'integer'];
+    protected $fillable = [
+        "item_id",
+        "serial_no",
+        "cs",
+        "pid",
+        "karung",
+        "kode_produksi",
+        "status",
+        "created_by",
+    ];
+    protected $casts = ["karung" => "integer"];
 
     public function item(): BelongsTo
     {
@@ -19,12 +27,14 @@ class Serial extends Model
 
     public function creator(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'created_by');
+        return $this->belongsTo(User::class, "created_by");
     }
 
     public function histories(): HasMany
     {
-        return $this->hasMany(SerialHistory::class)->orderBy('trx_date')->orderBy('id');
+        return $this->hasMany(SerialHistory::class)
+            ->orderBy("trx_date")
+            ->orderBy("id");
     }
 
     public function transactionItems(): HasMany
@@ -34,11 +44,11 @@ class Serial extends Model
 
     public function scopeInStock($query)
     {
-        return $query->where('status', 'in');
+        return $query->where("status", "in");
     }
 
     public function scopeOut($query)
     {
-        return $query->where('status', 'out');
+        return $query->where("status", "out");
     }
 }

@@ -174,6 +174,7 @@ class OutController extends Controller
         $kolom = [
             "transaction_items.id",
             "serials.serial_no",
+            "serials.kode_produksi",
             "items.name as item_name",
             $draft ? "serials.cs as cs" : "transaction_items.cs as cs",
             $draft ? "serials.pid as pid" : "transaction_items.pid as pid",
@@ -268,7 +269,8 @@ class OutController extends Controller
             ->where(
                 fn($w) => $w
                     ->where("serial_no", "like", $q . "%")
-                    ->orWhere("pid", "like", $q . "%"),
+                    ->orWhere("pid", "like", $q . "%")
+                    ->orWhere("kode_produksi", "like", $q . "%"),
             )
             ->whereNotExists(function ($sub) {
                 $sub->selectRaw(1)
@@ -293,7 +295,12 @@ class OutController extends Controller
             $hasil->map(
                 fn($s) => [
                     "serial_no" => $s->serial_no,
-                    "label" => "{$s->item->name} | CS {$s->cs} / PID {$s->pid} | {$s->karung} karung",
+                    "label" =>
+                        "{$s->item->name} | CS {$s->cs} / PID {$s->pid}" .
+                        ($s->kode_produksi
+                            ? " / Kode {$s->kode_produksi}"
+                            : "") .
+                        " | {$s->karung} karung",
                 ],
             ),
         );

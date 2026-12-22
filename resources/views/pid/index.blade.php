@@ -141,7 +141,7 @@
                 return bawaan;
             }
 
-            $('#modal-form [name=name]').on('input', function() {
+            $('#modal-form [name=pallet]').on('input', function() {
                 $('#modal-form .with-errors').text('');
             });
 

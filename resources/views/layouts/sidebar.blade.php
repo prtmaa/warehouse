@@ -64,6 +64,16 @@
                     </a>
                 </li>
 
+                @if (\App\Services\Warehouse\Akses::bolehKelolaUser())
+                    <li class="nav-item">
+                        <a href="{{ route('koreksi.index') }}"
+                            class="nav-link {{ request()->routeIs('koreksi.*') ? 'active' : '' }}">
+                            <i class="nav-icon fa fa-pen-to-square"></i>
+                            <p>Adjustment</p>
+                        </a>
+                    </li>
+                @endif
+
                 <li class="nav-header text-uppercase text-secondary"
                     style="font-size: .7rem; letter-spacing: 1px; padding-top: 1rem;">
                     Tracing
@@ -123,6 +133,14 @@
                         <p>PID</p>
                     </a>
                 </li>
+
+                {{-- <li class="nav-item">
+                    <a href="{{ route('mover.index') }}"
+                        class="nav-link {{ request()->routeIs('mover.*') ? 'active' : '' }} text-light">
+                        <i class="nav-icon fa fa-dolly-flatbed	"></i>
+                        <p>Mover</p>
+                    </a>
+                </li> --}}
 
                 @if (\App\Services\Warehouse\Akses::bolehKelolaUser())
                     <li class="nav-item">

@@ -82,7 +82,7 @@
                                 <th>Karung</th>
                                 <th>Status</th>
                                 <th>Dibuat Oleh</th>
-                                <th style="width: 130px;">Aksi</th>
+                                <th style="width: 150px;">Aksi</th>
                             </thead>
                             <tbody>
 

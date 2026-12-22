@@ -5,23 +5,17 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration {
-    /**
-     * Run the migrations.
-     */
     public function up(): void
     {
-        Schema::table("pid", function (Blueprint $table) {
-            $table->string("cs");
+        Schema::table("serials", function (Blueprint $table) {
+            $table->string("kode_produksi", 100)->nullable()->after("pid");
         });
     }
 
-    /**
-     * Reverse the migrations.
-     */
     public function down(): void
     {
-        Schema::table("pid", function (Blueprint $table) {
-            $table->dropColumn("cs");
+        Schema::table("serials", function (Blueprint $table) {
+            $table->dropColumn("kode_produksi");
         });
     }
 };

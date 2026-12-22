@@ -41,7 +41,7 @@
                     </div>
                     <div class="card-body">
                         <div class="row">
-                            <div class="col-12 col-md-4 mb-2">
+                            <div class="col-12 col-md-3 mb-2">
                                 <small class="text-muted d-block">Item</small>
                                 {{ $serial->item->name }}
                             </div>
@@ -54,10 +54,14 @@
                                 @endif
                             </div>
                             <div class="col-6 col-md-2 mb-2">
+                                <small class="text-muted d-block">Kode produksi</small>
+                                {{ $serial->kode_produksi ?: '-' }}
+                            </div>
+                            <div class="col-6 col-md-2 mb-2">
                                 <small class="text-muted d-block">Karung</small>
                                 {{ $serial->karung }}
                             </div>
-                            <div class="col-12 col-md-3 mb-2">
+                            <div class="col-6 col-md-2 mb-2">
                                 <small class="text-muted d-block">Jumlah kejadian</small>
                                 {{ $baris->count() }}
                             </div>

@@ -21,10 +21,14 @@
                     <div class="card-header d-flex justify-content-between align-items-center flex-wrap">
                         <h3 class="card-title">Filter</h3>
                         <div>
-                            <button type="button" class="btn btn-outline-secondary btn-sm btn-preset" data-hari="0">Hari ini</button>
-                            <button type="button" class="btn btn-outline-secondary btn-sm btn-preset" data-hari="6">7 hari</button>
-                            <button type="button" class="btn btn-outline-secondary btn-sm btn-preset" data-hari="29">30 hari</button>
-                            <button type="button" class="btn btn-outline-secondary btn-sm btn-preset" data-bulan="1">Bulan ini</button>
+                            <button type="button" class="btn btn-outline-secondary btn-sm btn-preset" data-hari="0">Hari
+                                ini</button>
+                            <button type="button" class="btn btn-outline-secondary btn-sm btn-preset" data-hari="6">7
+                                hari</button>
+                            <button type="button" class="btn btn-outline-secondary btn-sm btn-preset" data-hari="29">30
+                                hari</button>
+                            <button type="button" class="btn btn-outline-secondary btn-sm btn-preset" data-bulan="1">Bulan
+                                ini</button>
                         </div>
                     </div>
                     <div class="card-body">
@@ -38,12 +42,17 @@
                                     <label for="f-sampai">Sampai</label>
                                     <input type="date" id="f-sampai" class="form-control">
                                 </div>
-                                <div class="form-group col-12 col-md-4">
+                                <div class="form-group col-12 col-md-3">
                                     <label for="f-serial">Nomor seri</label>
                                     <input type="text" id="f-serial" class="form-control" value="{{ $serialAwal }}"
                                         placeholder="Sebagian nomor seri juga bisa">
                                 </div>
-                                <div class="form-group col-12 col-md-4">
+                                <div class="form-group col-12 col-md-2">
+                                    <label for="f-kode">Kode produksi</label>
+                                    <input type="text" id="f-kode" class="form-control" maxlength="100"
+                                        placeholder="Sebagian juga bisa">
+                                </div>
+                                <div class="form-group col-12 col-md-3">
                                     <label for="f-item">Item</label>
                                     <select id="f-item" class="form-control">
                                         <option value="">Semua item</option>
@@ -57,15 +66,18 @@
                             <div class="form-row">
                                 <div class="form-group col-6 col-md-2">
                                     <label for="f-cs">CS</label>
-                                    <input type="text" id="f-cs" class="form-control" placeholder="asal atau tujuan">
+                                    <input type="text" id="f-cs" class="form-control"
+                                        placeholder="asal atau tujuan">
                                 </div>
                                 <div class="form-group col-6 col-md-2">
                                     <label for="f-pid">PID / Rak</label>
-                                    <input type="text" id="f-pid" class="form-control" placeholder="asal atau tujuan">
+                                    <input type="text" id="f-pid" class="form-control"
+                                        placeholder="asal atau tujuan">
                                 </div>
                                 <div class="form-group col-6 col-md-4">
                                     <label for="f-do">Nomor DO</label>
-                                    <input type="text" id="f-do" class="form-control" placeholder="termasuk IN sisa dari DO itu">
+                                    <input type="text" id="f-do" class="form-control"
+                                        placeholder="termasuk IN sisa dari DO itu">
                                 </div>
                                 <div class="form-group col-6 col-md-4">
                                     <label for="f-user">Diinput oleh</label>
@@ -82,9 +94,10 @@
                                 <label class="d-block">Jenis kejadian</label>
                                 @foreach ($daftarAksi as $nilai => $label)
                                     <div class="custom-control custom-checkbox custom-control-inline">
-                                        <input type="checkbox" class="custom-control-input f-aksi" id="aksi-{{ $nilai }}"
-                                            value="{{ $nilai }}" checked>
-                                        <label class="custom-control-label" for="aksi-{{ $nilai }}">{{ $label }}</label>
+                                        <input type="checkbox" class="custom-control-input f-aksi"
+                                            id="aksi-{{ $nilai }}" value="{{ $nilai }}" checked>
+                                        <label class="custom-control-label"
+                                            for="aksi-{{ $nilai }}">{{ $label }}</label>
                                     </div>
                                 @endforeach
                             </div>
@@ -118,6 +131,7 @@
                                 <th>Tanggal</th>
                                 <th>Item</th>
                                 <th>No Seri</th>
+                                <th>Kode Produksi</th>
                                 <th>Kejadian</th>
                                 <th>Dari (CS / PID)</th>
                                 <th>Ke (CS / PID)</th>
@@ -186,6 +200,7 @@
                             d.dari = $('#f-dari').val();
                             d.sampai = $('#f-sampai').val();
                             d.serial = $('#f-serial').val();
+                            d.kode = $('#f-kode').val();
                             d.item_id = $('#f-item').val();
                             d.cs = $('#f-cs').val();
                             d.pid = $('#f-pid').val();
@@ -235,6 +250,11 @@
                         {
                             data: 'serial_link',
                             name: 's.serial_no'
+                        },
+                        {
+                            data: 'kode_produksi',
+                            name: 's.kode_produksi',
+                            defaultContent: '-'
                         },
                         {
                             data: 'aksi_label',

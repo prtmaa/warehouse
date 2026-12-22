@@ -116,8 +116,10 @@ class OutService
 
             foreach ($nos as $no) {
                 // cari sebagai nomor seri dulu; kalau tidak ada, coba sebagai PID
+                // cari sebagai nomor seri dulu; kalau tidak ada, coba sebagai PID atau kode produksi
                 $serial =
-                    $serials[mb_strtolower($no)] ?? $this->cariDariPid($no);
+                    $serials[mb_strtolower($no)] ??
+                    $this->cariDariPidAtauKode($no);
 
                 if ($serial->status !== "in") {
                     $this->fail(
@@ -273,25 +275,31 @@ class OutService
     }
 
     /**
-     * Input bukan nomor seri, jadi dianggap PID. Hanya diterima kalau PID itu
-     * berisi tepat satu nomor seri yang ada di gudang. Kalau lebih dari satu,
-     * pengguna harus memilih nomor seri-nya (lewat saran pencarian).
+     * Input bukan nomor seri, jadi dianggap PID atau kode produksi. Hanya diterima
+     * kalau cocok dengan tepat satu nomor seri yang ada di gudang. Kalau lebih dari
+     * satu, pengguna harus memilih nomor seri-nya (lewat saran pencarian).
      */
-    private function cariDariPid(string $pid): Serial
+    private function cariDariPidAtauKode(string $kunci): Serial
     {
-        $hasil = Serial::where("pid", $pid)
-            ->where("status", "in")
+        $hasil = Serial::where("status", "in")
+            ->where(
+                fn($w) => $w
+                    ->where("pid", $kunci)
+                    ->orWhere("kode_produksi", $kunci),
+            )
             ->lockForUpdate()
             ->limit(2)
             ->get();
 
         if ($hasil->isEmpty()) {
-            $this->fail("Nomor seri atau PID {$pid} tidak ditemukan.");
+            $this->fail(
+                "Nomor seri, PID, atau kode produksi {$kunci} tidak ditemukan.",
+            );
         }
 
         if ($hasil->count() > 1) {
             $this->fail(
-                "PID {$pid} berisi lebih dari satu nomor seri. Pilih salah satu nomor seri dari saran pencarian.",
+                "PID atau kode produksi {$kunci} berisi lebih dari satu nomor seri. Pilih salah satu nomor seri dari saran pencarian.",
             );
         }
 
