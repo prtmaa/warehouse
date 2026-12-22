@@ -67,7 +67,7 @@
                 @if (\App\Services\Warehouse\Akses::bolehKelolaUser())
                     <li class="nav-item">
                         <a href="{{ route('koreksi.index') }}"
-                            class="nav-link {{ request()->routeIs('koreksi.*') ? 'active' : '' }}">
+                            class="nav-link {{ request()->routeIs('koreksi.*') ? 'active' : '' }}" text-light>
                             <i class="nav-icon fa fa-pen-to-square"></i>
                             <p>Adjustment</p>
                         </a>
@@ -145,7 +145,7 @@
                 @if (\App\Services\Warehouse\Akses::bolehKelolaUser())
                     <li class="nav-item">
                         <a href="{{ route('user.index') }}"
-                            class="nav-link {{ request()->routeIs('user.*') ? 'active' : '' }}">
+                            class="nav-link {{ request()->routeIs('user.*') ? 'active' : '' }}" text-light>
                             <i class="nav-icon fa fa-users"></i>
                             <p>User</p>
                         </a>
