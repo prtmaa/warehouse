@@ -67,8 +67,8 @@
 
                                 <div class="form-group col-12 col-md-2">
                                     <label for="kode_produksi">Kode Produksi</label>
-                                    <input type="text" name="kode_produksi" id="kode_produksi" class="form-control"
-                                        maxlength="100">
+                                    <input type="text" name="kode_produksi" class="form-control text-uppercase"
+                                        autocomplete="off">
                                 </div>
 
                                 <div class="form-group col-12 col-md-2">
@@ -133,7 +133,7 @@
                                 <th>Kode Produksi</th>
                                 <th>Karung</th>
                                 <th>Diinput Oleh</th>
-                                <th style="width: 200px;">Aksi</th>
+                                <th style="width: 250px;">Aksi</th>
                             </thead>
                             <tbody>
 
@@ -223,7 +223,7 @@
             });
 
             $('#cs').select2({
-                placeholder: 'Pilih CS (boleh kosong)',
+                placeholder: 'Pilih CS',
                 allowClear: true,
                 width: '100%',
                 language: {
@@ -236,7 +236,7 @@
             });
 
             $('#pid').select2({
-                placeholder: 'Pilih PID (boleh kosong)',
+                placeholder: 'Pilih PID',
                 allowClear: true,
                 width: '100%',
                 language: {
@@ -433,50 +433,47 @@
                 });
             });
 
-            // Isi PID yang masih kosong / "-"
             $(document).on('click', '.btn-edit-pid', function() {
                 const url = $(this).data('url');
-                const serial = esc(String($(this).data('serial')));
+                const serial = $(this).data('serial');
+                const pallets = @json($pallets->pluck('pallet'));
 
                 Swal.fire({
-                    title: 'Isi PID ' + serial,
-                    input: 'text',
-                    inputLabel: 'PID / Rak',
-                    customClass: {
-                        input: 'form-control swal-input-bs'
-                    },
-                    inputAttributes: {
-                        maxlength: 100,
-                        autocomplete: 'off'
-                    },
-                    inputValidator: (nilai) => {
-                        const v = (nilai || '').trim();
-                        return (v === '' || v === '-') ? 'PID wajib diisi' : undefined;
-                    },
+                    title: 'Isi PID',
+                    html: '<p class="mb-2">Nomor seri: <b id="swal-serial"></b></p>' +
+                        '<select id="swal-pid" style="width:100%"><option value=""></option></select>',
                     showCancelButton: true,
                     confirmButtonText: 'Simpan',
-                    cancelButtonText: 'Batal'
-                }).then((hasil) => {
-                    if (!hasil.isConfirmed) {
-                        return;
-                    }
-
-                    $.post(url, {
-                            '_token': '{{ csrf_token() }}',
-                            '_method': 'put',
-                            'pid': hasil.value
-                        })
-                        .done(() => {
-                            table.ajax.reload(null, false);
-                            toast('PID tersimpan');
-                        })
-                        .fail((xhr) => {
-                            Swal.fire({
-                                icon: 'warning',
-                                title: 'Oops...',
-                                html: pesanError(xhr, 'PID gagal diubah')
-                            });
+                    cancelButtonText: 'Batal',
+                    didOpen: () => {
+                        $('#swal-serial').text(serial);
+                        pallets.forEach(p => $('#swal-pid').append(new Option(p, p)));
+                        $('#swal-pid').select2({
+                            placeholder: 'Pilih PID',
+                            dropdownParent: $(Swal
+                                .getPopup()) // agar kotak cari bisa diketik
                         });
+                    },
+                    preConfirm: () => $('#swal-pid').val() || Swal.showValidationMessage(
+                        'PID wajib dipilih.')
+                }).then(result => {
+                    if (!result.value) return;
+
+                    $.ajax({
+                        url: url,
+                        type: 'POST', // samakan dengan route in.ubahPid
+                        data: {
+                            _token: '{{ csrf_token() }}',
+                            _method: 'PUT',
+                            pid: result.value
+                        }
+                    }).done(msg => {
+                        Swal.fire('Berhasil', msg, 'success');
+                        $('.dataTable').DataTable().ajax.reload(null, false);
+                    }).fail(xhr => {
+                        Swal.fire('Gagal', xhr.responseJSON?.message || 'Terjadi kesalahan',
+                            'error');
+                    });
                 });
             });
 
@@ -577,6 +574,14 @@
                         });
                 });
             });
+        });
+
+        $(document).on('input', 'input.text-uppercase', function() {
+            const start = this.selectionStart;
+            const end = this.selectionEnd;
+
+            this.value = this.value.toUpperCase();
+            this.setSelectionRange(start, end); // kursor tidak loncat ke akhir
         });
     </script>
 @endpush

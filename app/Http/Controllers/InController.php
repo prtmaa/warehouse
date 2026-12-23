@@ -200,7 +200,7 @@ class InController extends Controller
                     e(route("in.hapusSerial", [$transaction->id, $r->id])) .
                     '" data-serial="' .
                     e($r->serial_no) .
-                    '"><i class="fa fa-trash"></i> Hapus</button>';
+                    '"><i class="fa fa-trash"></i></button>';
 
                 return $tombol;
             })
@@ -217,6 +217,13 @@ class InController extends Controller
     {
         Akses::pastikanBolehInput();
         abort_unless($transaction->type === "in", 404);
+
+        // kode produksi otomatis kapital (kosong tetap null)
+        $request->merge([
+            "kode_produksi" => $request->filled("kode_produksi")
+                ? strtoupper(trim($request->input("kode_produksi")))
+                : null,
+        ]);
 
         $data = $request->validate(
             [
