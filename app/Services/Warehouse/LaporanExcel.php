@@ -19,7 +19,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * Pembuat file Excel:
- *  - inHarian(): IN satu tanggal. Satu sheet per user yang menginput hari itu (+ sheet "IN Sisa" kalau ada).
+ *  - inHarian(): IN satu tanggal. Satu sheet, item berurutan ke bawah (pita nama item + subtotal), kolom "Diinput Oleh" per baris (+ sheet "IN Sisa" kalau ada).
  *  - outPerDo(): satu DO. Siap cetak A4 portrait, lebar kolom dipaskan ke 1 halaman.
  *
  * Semua teks ditulis sebagai teks (bukan rumus), jadi isi seperti "=1+1" atau "-5" dari data tidak dieksekusi Excel.
@@ -35,7 +35,6 @@ class LaporanExcel
     {
         $book = new Spreadsheet();
         $dipakai = [];
-        $pertama = true;
         $tanggal = $in->trx_date->format("d-m-Y");
 
         $rows = TransactionItem::query()
@@ -59,6 +58,7 @@ class LaporanExcel
                 "transaction_items.pid",
                 "transaction_items.karung",
                 "s.serial_no",
+                "i.id as item_id",
                 "i.name as item_name",
                 "h.created_at as waktu_input",
                 "h.created_by as pelaku_id",
@@ -67,85 +67,152 @@ class LaporanExcel
             ->orderBy("transaction_items.id")
             ->get();
 
-        // satu kelompok per user; yang menginput paling awal ditaruh di sheet pertama
-        $kelompok = $rows
-            ->groupBy(fn($r) => $r->pelaku_id ?? 0)
-            ->sortBy(fn($g) => (string) $g->min("waktu_input"));
+        $sheet = $book->getActiveSheet();
 
-        foreach ($kelompok as $baris) {
-            $nama = $baris->first()->pelaku ?: "Tanpa user";
-
-            $sheet = $pertama ? $book->getActiveSheet() : $book->createSheet();
-            $pertama = false;
-            $sheet->setTitle($this->namaSheet($nama, $dipakai));
-
-            $this->tulis($sheet, "A1", "IN Tanggal {$tanggal}", true, 14);
-            $sheet->getRowDimension(1)->setRowHeight(18);
-            $this->tulis($sheet, "A3", "Tanggal: {$tanggal}");
-            $this->tulis($sheet, "A4", "Diinput oleh: {$nama}");
-            $this->tulis(
-                $sheet,
-                "E3",
-                "Diunduh: " . now()->format("d-m-Y H:i"),
-            );
-
-            $akhir = $this->tabel(
-                $sheet,
-                ["No", "Item", "No Seri", "CS", "PID", "Karung", "Waktu Input"],
-                $baris
-                    ->map(
-                        fn($r) => [
-                            $r->item_name,
-                            $r->serial_no,
-                            $r->cs,
-                            $r->pid,
-                            (int) $r->karung,
-                            $r->waktu_input
-                                ? Carbon::parse($r->waktu_input)->format(
-                                    "d-m-Y H:i",
-                                )
-                                : "",
-                        ],
-                    )
-                    ->all(),
-                [4 => "angka"], // Karung (indeks kolom pada baris data, tanpa kolom No)
-                [
-                    "Total",
-                    $baris->count() . " nomor seri",
-                    "",
-                    "",
-                    (int) $baris->sum("karung"),
-                    "",
-                ],
-                [
-                    "A" => 7.8,
-                    "B" => 22.2,
-                    "C" => 16.4,
-                    "D" => 12,
-                    "E" => 13.2,
-                    "F" => 11.2,
-                    "G" => 18,
-                ],
-            );
-
-            $this->aturCetakPotret(
-                $sheet,
-                "A1:G{$akhir}",
-                7,
-                8,
-                "IN {$tanggal}",
-            );
-        }
-
-        if ($pertama) {
+        if ($rows->isEmpty()) {
             // belum ada nomor seri pada tanggal ini
-            $sheet = $book->getActiveSheet();
             $sheet->setTitle("IN");
             $this->tulis($sheet, "A1", "IN Tanggal {$tanggal}", true, 14);
             $this->tulis(
                 $sheet,
                 "A3",
                 "Belum ada nomor seri yang diinput pada tanggal ini.",
+            );
+        } else {
+            $sheet->setTitle($this->namaSheet("IN {$tanggal}", $dipakai));
+
+            // satu halaman: item berurutan (urut nama item), isi tiap item mengikuti urutan input
+            $perItem = $rows
+                ->groupBy("item_id")
+                ->sortBy(
+                    fn($g) => mb_strtolower((string) $g->first()->item_name),
+                );
+
+            $this->tulis($sheet, "A1", "IN Tanggal {$tanggal}", true, 14);
+            $sheet->getRowDimension(1)->setRowHeight(18);
+            $this->tulis($sheet, "A3", "Tanggal: {$tanggal}");
+            $this->tulis($sheet, "A4", "Jumlah item: " . $perItem->count());
+            $this->tulis(
+                $sheet,
+                "E3",
+                "Diunduh: " . now()->format("d-m-Y H:i"),
+            );
+
+            $this->headerTabel($sheet, [
+                "No",
+                "No Seri",
+                "CS",
+                "PID",
+                "Karung",
+                "Waktu Input",
+                "Diinput Oleh",
+            ]);
+
+            $baris = 8;
+
+            foreach ($perItem as $isi) {
+                $namaItem = $isi->first()->item_name ?: "Tanpa item";
+
+                // pita nama item
+                $baris++;
+                $this->tulis(
+                    $sheet,
+                    "A{$baris}",
+                    "{$namaItem} ({$isi->count()} nomor seri)",
+                    true,
+                );
+                $sheet->mergeCells("A{$baris}:G{$baris}");
+                $sheet
+                    ->getStyle("A{$baris}:G{$baris}")
+                    ->getFill()
+                    ->setFillType(Fill::FILL_SOLID)
+                    ->getStartColor()
+                    ->setARGB("FFE9ECEF");
+
+                foreach ($isi->values() as $no => $r) {
+                    $baris++;
+
+                    $this->angka($sheet, "A{$baris}", $no + 1);
+                    $this->tulis($sheet, "B{$baris}", (string) $r->serial_no);
+                    $this->tulis($sheet, "C{$baris}", (string) ($r->cs ?? ""));
+                    $this->tulis($sheet, "D{$baris}", (string) ($r->pid ?? ""));
+                    $this->angka($sheet, "E{$baris}", (int) $r->karung);
+                    $this->tulis(
+                        $sheet,
+                        "F{$baris}",
+                        $r->waktu_input
+                            ? Carbon::parse($r->waktu_input)->format(
+                                "d-m-Y H:i",
+                            )
+                            : "",
+                    );
+                    $this->tulis(
+                        $sheet,
+                        "G{$baris}",
+                        (string) ($r->pelaku ?: "-"),
+                    );
+                }
+
+                // subtotal item
+                $baris++;
+                $this->tulis($sheet, "B{$baris}", "Subtotal", true);
+                $this->tulis(
+                    $sheet,
+                    "C{$baris}",
+                    $isi->count() . " nomor seri",
+                    true,
+                );
+                $this->angka(
+                    $sheet,
+                    "E{$baris}",
+                    (int) $isi->sum("karung"),
+                    true,
+                );
+            }
+
+            // total keseluruhan
+            $baris++;
+            $this->tulis($sheet, "B{$baris}", "Total", true);
+            $this->tulis(
+                $sheet,
+                "C{$baris}",
+                $rows->count() . " nomor seri",
+                true,
+            );
+            $this->angka($sheet, "E{$baris}", (int) $rows->sum("karung"), true);
+
+            $sheet->getStyle("A9:G{$baris}")->applyFromArray([
+                "borders" => [
+                    "allBorders" => ["borderStyle" => Border::BORDER_THIN],
+                ],
+            ]);
+
+            foreach (
+                [
+                    "A" => 7.8,
+                    "B" => 16.4,
+                    "C" => 14,
+                    "D" => 13.2,
+                    "E" => 11.2,
+                    "F" => 18,
+                    "G" => 16,
+                ]
+                as $kol => $lebar
+            ) {
+                $sheet
+                    ->getColumnDimension($kol)
+                    ->setAutoSize(false)
+                    ->setWidth($lebar);
+            }
+
+            $sheet->freezePane("A9");
+
+            $this->aturCetakPotret(
+                $sheet,
+                "A1:G{$baris}",
+                7,
+                8,
+                "IN {$tanggal}",
             );
         }
 
@@ -642,29 +709,7 @@ class LaporanExcel
         $jumlahKolom = count($judul);
         $akhirKolom = Coordinate::stringFromColumnIndex($jumlahKolom);
 
-        foreach ($judul as $i => $teks) {
-            $kol = Coordinate::stringFromColumnIndex($i + 1);
-            $this->tulis($sheet, "{$kol}7", $teks, true);
-            $sheet->mergeCells("{$kol}7:{$kol}8");
-        }
-
-        $sheet->getRowDimension(8)->setRowHeight(18);
-
-        $sheet->getStyle("A7:{$akhirKolom}8")->applyFromArray([
-            "font" => ["bold" => true],
-            "fill" => [
-                "fillType" => Fill::FILL_SOLID,
-                "startColor" => ["argb" => "FFF2F2F2"],
-            ],
-            "alignment" => [
-                "horizontal" => Alignment::HORIZONTAL_CENTER,
-                "vertical" => Alignment::VERTICAL_CENTER,
-                "wrapText" => true,
-            ],
-            "borders" => [
-                "allBorders" => ["borderStyle" => Border::BORDER_THIN],
-            ],
-        ]);
+        $this->headerTabel($sheet, $judul);
 
         $baris = 8;
 
@@ -712,6 +757,36 @@ class LaporanExcel
         $sheet->freezePane("A9");
 
         return $baris;
+    }
+
+    /** Judul kolom di baris 7-8 (digabung ke bawah, abu-abu muda, bergaris). */
+    private function headerTabel(Worksheet $sheet, array $judul): void
+    {
+        $akhirKolom = Coordinate::stringFromColumnIndex(count($judul));
+
+        foreach ($judul as $i => $teks) {
+            $kol = Coordinate::stringFromColumnIndex($i + 1);
+            $this->tulis($sheet, "{$kol}7", $teks, true);
+            $sheet->mergeCells("{$kol}7:{$kol}8");
+        }
+
+        $sheet->getRowDimension(8)->setRowHeight(18);
+
+        $sheet->getStyle("A7:{$akhirKolom}8")->applyFromArray([
+            "font" => ["bold" => true],
+            "fill" => [
+                "fillType" => Fill::FILL_SOLID,
+                "startColor" => ["argb" => "FFF2F2F2"],
+            ],
+            "alignment" => [
+                "horizontal" => Alignment::HORIZONTAL_CENTER,
+                "vertical" => Alignment::VERTICAL_CENTER,
+                "wrapText" => true,
+            ],
+            "borders" => [
+                "allBorders" => ["borderStyle" => Border::BORDER_THIN],
+            ],
+        ]);
     }
 
     /** Selalu sebagai teks, supaya isi yang diawali "=", "+", "-", atau "@" tidak dibaca sebagai rumus. */

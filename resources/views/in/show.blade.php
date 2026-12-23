@@ -113,19 +113,26 @@
                 </div>
 
                 <div class="card">
-                    <div class="card-header">
+                    <div class="card-header d-flex justify-content-between align-items-center flex-wrap">
                         <h3 class="card-title">Nomor Seri Masuk</h3>
+                        <div class="form-inline">
+                            <label for="f-item" class="mr-2 mb-0">Filter item</label>
+                            <select id="f-item" class="form-control form-control-sm" style="min-width: 200px;">
+                                <option value="">Semua item</option>
+                            </select>
+                        </div>
                     </div>
                     <div class="card-body table-responsive">
                         <table id="tabel-serial" class="table text-center table-bordered">
                             <thead>
                                 <th style="width: 20px;">No</th>
                                 <th>Item</th>
-                                <th>Kode Produksi</th>
                                 <th>No Seri</th>
                                 <th>CS</th>
                                 <th>PID</th>
+                                <th>Kode Produksi</th>
                                 <th>Karung</th>
+                                <th>Diinput Oleh</th>
                                 <th style="width: 200px;">Aksi</th>
                             </thead>
                             <tbody>
@@ -216,7 +223,7 @@
             });
 
             $('#cs').select2({
-                placeholder: 'Pilih CS',
+                placeholder: 'Pilih CS (boleh kosong)',
                 allowClear: true,
                 width: '100%',
                 language: {
@@ -229,7 +236,7 @@
             });
 
             $('#pid').select2({
-                placeholder: 'Pilih PID',
+                placeholder: 'Pilih PID (boleh kosong)',
                 allowClear: true,
                 width: '100%',
                 language: {
@@ -264,6 +271,9 @@
                 },
                 ajax: {
                     url: '{{ route('in.serialData', $in->id) }}',
+                    data: function(d) {
+                        d.item_id = $('#f-item').val() || '';
+                    }
                 },
                 order: [], // urutan dari server: terbaru di atas
                 columns: [{
@@ -274,11 +284,6 @@
                     {
                         data: 'item_name',
                         name: 'items.name'
-                    },
-                    {
-                        data: 'kode_produksi',
-                        name: 'serials.kode_produksi',
-                        defaultContent: '-'
                     },
                     {
                         data: 'serial_no',
@@ -293,8 +298,19 @@
                         name: 'transaction_items.pid'
                     },
                     {
+                        data: 'kode_produksi',
+                        name: 'serials.kode_produksi',
+                        defaultContent: '-'
+                    },
+                    {
                         data: 'karung',
                         name: 'transaction_items.karung'
+                    },
+                    {
+                        data: 'input_by',
+                        searchable: false,
+                        orderable: false,
+                        defaultContent: '-'
                     },
                     {
                         data: 'aksi',
@@ -304,12 +320,36 @@
                 ]
             });
 
-            // jumlah nomor seri pada badge
+            // jumlah nomor seri pada badge + pilihan filter item
             table.on('xhr.dt', function(e, settings, json) {
-                if (json) {
-                    $('#jumlah').text(json.recordsTotal);
-                    $('#aksi-tanggal').toggleClass('d-none', json.recordsTotal > 0);
+                if (!json) {
+                    return;
                 }
+
+                // badge dan tombol tanggal memakai jumlah seluruh tanggal (tidak terpengaruh filter)
+                const total = json.total_semua ?? json.recordsTotal;
+                $('#jumlah').text(total);
+                $('#aksi-tanggal').toggleClass('d-none', total > 0);
+
+                // pilihan filter: hanya item yang sudah diinput pada tanggal ini
+                const dipilih = $('#f-item').val() || '';
+                const opsi = [$('<option>').val('').text('Semua item')];
+
+                (json.daftar_item || []).forEach((it) => {
+                    opsi.push($('<option>').val(it.id).text(it.name));
+                });
+
+                $('#f-item').empty().append(opsi).val(dipilih);
+
+                // item yang dipilih sudah tidak punya nomor seri lagi: kembali ke semua item
+                if (dipilih !== '' && $('#f-item').val() !== dipilih) {
+                    $('#f-item').val('');
+                    table.ajax.reload(null, false);
+                }
+            });
+
+            $('#f-item').on('change', function() {
+                table.ajax.reload();
             });
 
             $('#form-serial').on('submit', function(e) {

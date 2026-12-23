@@ -108,7 +108,7 @@ class InController extends Controller
     }
 
     /** DataTables nomor seri (yang belum dibatalkan) pada satu tanggal IN. */
-    public function serialData(Transaction $transaction)
+    public function serialData(Request $request, Transaction $transaction)
     {
         abort_unless($transaction->type === "in", 404);
 
@@ -134,6 +134,29 @@ class InController extends Controller
                 ) AS input_by"),
             )
             ->orderByDesc("transaction_items.id");
+
+        // filter per item (kosong = semua item)
+        $itemId = (int) $request->input("item_id");
+
+        if ($itemId > 0) {
+            $rows->where("serials.item_id", $itemId);
+        }
+
+        // pilihan filter: hanya item yang sudah diinput pada tanggal ini
+        $daftarItem = TransactionItem::query()
+            ->join("serials", "serials.id", "=", "transaction_items.serial_id")
+            ->join("items", "items.id", "=", "serials.item_id")
+            ->where("transaction_items.transaction_id", $transaction->id)
+            ->whereNull("transaction_items.voided_at")
+            ->select("items.id", "items.name")
+            ->distinct()
+            ->orderBy("items.name")
+            ->get();
+
+        // jumlah seluruh nomor seri tanggal ini (tidak terpengaruh filter)
+        $totalSemua = TransactionItem::where("transaction_id", $transaction->id)
+            ->whereNull("voided_at")
+            ->count();
 
         return datatables()
             ->of($rows)
@@ -177,11 +200,15 @@ class InController extends Controller
                     e(route("in.hapusSerial", [$transaction->id, $r->id])) .
                     '" data-serial="' .
                     e($r->serial_no) .
-                    '"><i class="fa fa-trash"></i></button>';
+                    '"><i class="fa fa-trash"></i> Hapus</button>';
 
                 return $tombol;
             })
             ->rawColumns(["aksi"])
+            ->with([
+                "daftar_item" => $daftarItem,
+                "total_semua" => $totalSemua,
+            ])
             ->make(true);
     }
 
